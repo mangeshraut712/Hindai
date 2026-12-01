@@ -30,6 +30,7 @@ import { scriptureCatalog } from "@/lib/scripture-catalog";
 import {
   clampPlainText,
   consumeRateLimit,
+  MODEL_LIMITS,
   peekRateLimit,
   publicModelError,
 } from "@/lib/ai/model-guard";
@@ -1031,6 +1032,13 @@ export async function translateSanskrit(
   targetLang: TranslationLanguage = "en",
   userId = "anonymous"
 ): Promise<{ translation: string; transliteration: string }> {
+  // Reject over-long input instead of silently translating only a prefix.
+  if (sanskrit.trim().length > MODEL_LIMITS.maxUserChars) {
+    throw new Error(
+      `Text is too long. Please send ${MODEL_LIMITS.maxUserChars} characters or fewer.`
+    );
+  }
+
   const source = clampPlainText(sanskrit);
   if (!source) {
     throw new Error("Text is required");

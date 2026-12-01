@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { translateSanskrit } from "@/lib/ai/gemma";
+import { MODEL_LIMITS } from "@/lib/ai/model-guard";
 import {
   DEFAULT_TRANSLATION_LANGUAGE,
   resolveTranslationLanguage,
@@ -44,6 +45,15 @@ export async function POST(request: NextRequest) {
 
     if (!sourceText) {
       return NextResponse.json({ error: "Text is required for translation" }, { status: 400 });
+    }
+
+    if (sourceText.length > MODEL_LIMITS.maxUserChars) {
+      return NextResponse.json(
+        {
+          error: `Text is too long. Please send ${MODEL_LIMITS.maxUserChars} characters or fewer.`,
+        },
+        { status: 413 }
+      );
     }
 
     const result = await translateSanskrit(sourceText, resolvedTargetLang);
