@@ -47,10 +47,7 @@ export function ScriptureStudyExplorer({
   const [selectedMandala, setSelectedMandala] = useState(mandalas[0] || chapters[0]);
   const [selectedChapter, setSelectedChapter] = useState(chapters[0]);
 
-  const suktas = useMemo(
-    () => suktasInMandala(verses, selectedMandala),
-    [selectedMandala, verses]
-  );
+  const suktas = useMemo(() => suktasInMandala(verses, selectedMandala), [selectedMandala, verses]);
 
   const [selectedSukta, setSelectedSukta] = useState(suktas[0]);
 
