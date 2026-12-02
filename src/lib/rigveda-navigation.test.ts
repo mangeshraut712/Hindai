@@ -18,8 +18,12 @@ test("every stored Rigveda verse is reachable through the mandala/sukta navigato
 
 test("switching mandala lands on a sukta that exists in that mandala", () => {
   const verses = getVersesByScripture("rigveda");
-  assert.deepEqual(listMandalas(verses), [1, 3, 10]);
+  for (const mandala of listMandalas(verses)) {
+    const suktas = suktasInMandala(verses, mandala);
+    assert.ok(suktas.length > 0, `mandala ${mandala} has no sukta`);
+    // The first sukta offered for a mandala must open at least one verse.
+    assert.ok(versesInSukta(verses, mandala, suktas[0]).length > 0);
+  }
   assert.ok(suktasInMandala(verses, 1).length > 1);
-  assert.deepEqual(suktasInMandala(verses, 3), [62]);
-  assert.ok(versesInSukta(verses, 3, suktasInMandala(verses, 3)[0]).length > 0);
+  assert.ok(suktasInMandala(verses, 3).includes(62));
 });
