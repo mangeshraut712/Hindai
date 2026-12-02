@@ -2,7 +2,7 @@
 
 const { spawnSync } = require("node:child_process");
 const { readdirSync, statSync } = require("node:fs");
-const { join } = require("node:path");
+const { join, resolve } = require("node:path");
 
 function collectTests(dir, acc = []) {
   for (const name of readdirSync(dir)) {
@@ -22,10 +22,15 @@ function run(files) {
   if (files.length === 0) {
     return 0;
   }
-  const result = spawnSync("npx", ["tsx", "--tsconfig", "tsconfig.test.json", "--test", ...files], {
-    stdio: "inherit",
-    shell: process.platform === "win32",
-  });
+  const result = spawnSync(
+    process.execPath,
+    ["--experimental-test-module-mocks", "--import", "tsx", "--test", ...files],
+    {
+      stdio: "inherit",
+      env: { ...process.env, TSX_TSCONFIG_PATH: resolve("tsconfig.test.json") },
+      shell: false,
+    }
+  );
   return result.status === null ? 1 : result.status;
 }
 
