@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { VerseWithLayers } from "@/lib/database/schema";
 import { ScriptureVerse } from "@/types/scripture";
@@ -60,6 +60,7 @@ export default function VerseReader({ verse, onNext, onPrevious }: VerseReaderPr
   const [audioSpeed, setAudioSpeed] = useState(1);
   const [playingUrl, setPlayingUrl] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
+  const playRequestRef = useRef(0);
 
   const normalizedVerse = normalizeVerse(verse);
   const audioUrl = normalizedVerse.audio?.[0]?.url;
@@ -68,6 +69,16 @@ export default function VerseReader({ verse, onNext, onPrevious }: VerseReaderPr
     setPlayingUrl(null);
   }
   const isPlaying = Boolean(audioUrl) && urlMatches;
+
+  useEffect(() => {
+    playRequestRef.current += 1;
+  }, [audioUrl]);
+
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.playbackRate = audioSpeed;
+    }
+  }, [audioSpeed, audioUrl]);
 
   const tabs: { id: TabType; label: string }[] = [
     { id: "sanskrit", label: "Original · देवनागरी" },
@@ -90,17 +101,27 @@ export default function VerseReader({ verse, onNext, onPrevious }: VerseReaderPr
       return;
     }
     if (isPlaying) {
+      playRequestRef.current += 1;
       audioElement.pause();
       setPlayingUrl(null);
       return;
     }
+    const request = ++playRequestRef.current;
     const url = audioUrl;
+    audioElement.playbackRate = audioSpeed;
+    setPlayingUrl(url);
     void audioElement.play().then(
       () => {
-        setPlayingUrl((current) => (current === url ? current : url));
+        if (request !== playRequestRef.current) {
+          return;
+        }
+        setPlayingUrl(url);
       },
       () => {
-        setPlayingUrl((current) => (current === url ? null : current));
+        if (request !== playRequestRef.current) {
+          return;
+        }
+        setPlayingUrl(null);
       }
     );
   };
