@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generateExplanation } from "@/lib/ai/gemma";
+import { requestClientKey } from "@/lib/ai/model-guard";
 
 export const runtime = "nodejs";
 
@@ -85,13 +86,16 @@ Format as JSON with field: wordAnalysis (array of objects with: sanskrit, iast, 
         );
     }
 
-    const response = await generateExplanation({
-      query: prompt,
-      scriptureId,
-      chapter,
-      verse,
-      mode: "explain",
-    });
+    const response = await generateExplanation(
+      {
+        query: prompt,
+        scriptureId,
+        chapter,
+        verse,
+        mode: "explain",
+      },
+      requestClientKey(request)
+    );
 
     return NextResponse.json({
       mode,

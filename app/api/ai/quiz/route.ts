@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generateQuizQuestion, getAIStatus } from "@/lib/ai/gemma";
+import { requestClientKey } from "@/lib/ai/model-guard";
 
 export const runtime = "nodejs";
 
@@ -26,7 +27,7 @@ export async function OPTIONS() {
 export async function POST(request: NextRequest) {
   try {
     const { topic } = await request.json().catch(() => ({ topic: undefined }));
-    const question = await generateQuizQuestion(topic);
+    const question = await generateQuizQuestion(topic, requestClientKey(request));
     const aiStatus = await getAIStatus();
 
     return NextResponse.json({
