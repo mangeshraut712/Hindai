@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Search as SearchIcon, X, BookOpen, Loader2 } from "lucide-react";
 import { Command } from "cmdk";
@@ -64,66 +64,87 @@ export function SearchDialog({
   const [results, setResults] = useState<SearchResult[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
+  const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const handleSearch = useCallback((searchQuery: string) => {
-    setQuery(searchQuery);
-    setIsLoading(true);
-
-    // Track search queries (only if meaningful length)
-    if (searchQuery.trim().length > 2) {
-      track("search_query", {
-        query: searchQuery.trim(),
-        query_length: searchQuery.trim().length,
-      });
+  const clearPendingSearch = useCallback(() => {
+    if (searchTimeoutRef.current !== null) {
+      clearTimeout(searchTimeoutRef.current);
+      searchTimeoutRef.current = null;
     }
+  }, []);
 
-    // Simulate search with debounce
-    const timeout = setTimeout(() => {
-      if (searchQuery.trim() === "") {
-        setResults([]);
-      } else {
-        const libraryHits: SearchResult[] = retrieveSitePages(searchQuery).hits.map((hit) => ({
-          id: hit.href,
-          title: hit.title,
-          description: hit.snippet,
-          category: hit.kind,
-          href: hit.href,
-          sanskrit: hit.titleSa,
-          type: "text",
-        }));
-        const filtered = scriptureData.filter(
-          (item) =>
-            item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            item.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            item.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            item.sanskrit?.includes(searchQuery)
-        );
-        const verseMatches = searchVerses(searchQuery)
-          .map((verse) => verseData.find((item) => item.id === verse.id))
-          .filter((item): item is SearchResult => Boolean(item));
+  useEffect(() => clearPendingSearch, [clearPendingSearch]);
 
-        const seen = new Set<string>();
-        const merged = [...libraryHits, ...filtered, ...verseMatches]
-          .filter((item) => {
-            if (seen.has(item.href)) return false;
-            seen.add(item.href);
-            return true;
-          })
-          .slice(0, 8);
-        setResults(merged);
+  const handleSearch = useCallback(
+    (searchQuery: string) => {
+      setQuery(searchQuery);
 
-        // Track search results
-        track("search_results", {
+      // Track search queries (only if meaningful length)
+      if (searchQuery.trim().length > 2) {
+        track("search_query", {
           query: searchQuery.trim(),
-          results_count: merged.length,
-          has_results: merged.length > 0,
+          query_length: searchQuery.trim().length,
         });
       }
-      setIsLoading(false);
-    }, 150);
 
-    return () => clearTimeout(timeout);
-  }, []);
+      // Drop the previous debounce. Its closure still has the old query, and
+      // the input's onChange ignores the cleanup this function used to return.
+      clearPendingSearch();
+
+      if (searchQuery.trim() === "") {
+        setResults([]);
+        setIsLoading(false);
+        return;
+      }
+
+      setIsLoading(true);
+      searchTimeoutRef.current = setTimeout(() => {
+        searchTimeoutRef.current = null;
+        if (searchQuery.trim() === "") {
+          setResults([]);
+        } else {
+          const libraryHits: SearchResult[] = retrieveSitePages(searchQuery).hits.map((hit) => ({
+            id: hit.href,
+            title: hit.title,
+            description: hit.snippet,
+            category: hit.kind,
+            href: hit.href,
+            sanskrit: hit.titleSa,
+            type: "text",
+          }));
+          const filtered = scriptureData.filter(
+            (item) =>
+              item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+              item.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+              item.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
+              item.sanskrit?.includes(searchQuery)
+          );
+          const verseMatches = searchVerses(searchQuery)
+            .map((verse) => verseData.find((item) => item.id === verse.id))
+            .filter((item): item is SearchResult => Boolean(item));
+
+          const seen = new Set<string>();
+          const merged = [...libraryHits, ...filtered, ...verseMatches]
+            .filter((item) => {
+              if (seen.has(item.href)) return false;
+              seen.add(item.href);
+              return true;
+            })
+            .slice(0, 8);
+          setResults(merged);
+
+          // Track search results
+          track("search_results", {
+            query: searchQuery.trim(),
+            results_count: merged.length,
+            has_results: merged.length > 0,
+          });
+        }
+        setIsLoading(false);
+      }, 150);
+    },
+    [clearPendingSearch]
+  );
 
   const handleSelect = (href: string) => {
     track("search_result_selected", {
@@ -200,8 +221,10 @@ export function SearchDialog({
                 aria-label="Clear search"
                 className="hover:bg-muted absolute top-1/2 right-2 size-7 -translate-y-1/2 rounded-full"
                 onClick={() => {
+                  clearPendingSearch();
                   setQuery("");
                   setResults([]);
+                  setIsLoading(false);
                 }}
               >
                 <X className="size-4" />
