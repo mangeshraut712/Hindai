@@ -115,19 +115,24 @@ export function MantraCounter() {
   }, []);
 
   useEffect(() => {
-    const handleSetActiveMantra = (e: Event) => {
-      const customEvent = e as CustomEvent<{ mantraId: string }>;
-      if (customEvent.detail && customEvent.detail.mantraId) {
-        setSelectedMantraId(customEvent.detail.mantraId);
+    const handleSetActiveMantra = (event: Event) => {
+      const mantraId = (event as CustomEvent<{ mantraId?: string }>).detail?.mantraId;
+      if (!mantraId) {
+        return;
+      }
+      // Re-applying the mantra already on the mala must keep the count.
+      // A different mantra starts a new japa.
+      if (mantraId !== selectedMantraId) {
         setCount(0);
       }
+      setSelectedMantraId(mantraId);
     };
 
     window.addEventListener("set-active-mantra", handleSetActiveMantra);
     return () => {
       window.removeEventListener("set-active-mantra", handleSetActiveMantra);
     };
-  }, []);
+  }, [selectedMantraId]);
 
   useEffect(() => {
     if (!hydrated) {
