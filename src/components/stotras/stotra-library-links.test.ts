@@ -7,7 +7,10 @@ import { scriptureCatalog } from "@/lib/scripture-catalog";
 // Every internal href on the stotra library cards must land on a real route:
 // an app/<segment> folder, or a [slug] page generated from scriptureCatalog.
 test("stotra library card links resolve to a real route", () => {
-  const source = readFileSync(join(process.cwd(), "src/components/stotras/stotra-library.tsx"), "utf8");
+  const source = readFileSync(
+    join(process.cwd(), "src/components/stotras/stotra-library.tsx"),
+    "utf8"
+  );
   const hrefs = [...source.matchAll(/href:\s*"(\/[^"]*)"/g)].map((match) => match[1]);
   assert.ok(hrefs.length > 0);
 
