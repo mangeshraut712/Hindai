@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { VerseWithLayers } from "@/lib/database/schema";
 import { ScriptureVerse } from "@/types/scripture";
@@ -58,9 +58,27 @@ const normalizeVerse = (verse: VerseWithLayers | ScriptureVerse) => {
 export default function VerseReader({ verse, onNext, onPrevious }: VerseReaderProps) {
   const [activeTab, setActiveTab] = useState<TabType>("sanskrit");
   const [audioSpeed, setAudioSpeed] = useState(1);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [playingUrl, setPlayingUrl] = useState<string | null>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const playRequestRef = useRef(0);
 
   const normalizedVerse = normalizeVerse(verse);
+  const audioUrl = normalizedVerse.audio?.[0]?.url;
+  const urlMatches = playingUrl === audioUrl;
+  if (playingUrl && !urlMatches) {
+    setPlayingUrl(null);
+  }
+  const isPlaying = Boolean(audioUrl) && urlMatches;
+
+  useEffect(() => {
+    playRequestRef.current += 1;
+  }, [audioUrl]);
+
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.playbackRate = audioSpeed;
+    }
+  }, [audioSpeed, audioUrl]);
 
   const tabs: { id: TabType; label: string }[] = [
     { id: "sanskrit", label: "Original · देवनागरी" },
@@ -72,22 +90,40 @@ export default function VerseReader({ verse, onNext, onPrevious }: VerseReaderPr
 
   const handleSpeedChange = (speed: number) => {
     setAudioSpeed(speed);
-    const audioElement = document.getElementById("verse-audio") as HTMLAudioElement;
-    if (audioElement) {
-      audioElement.playbackRate = speed;
+    if (audioRef.current) {
+      audioRef.current.playbackRate = speed;
     }
   };
 
   const togglePlay = () => {
-    const audioElement = document.getElementById("verse-audio") as HTMLAudioElement;
-    if (audioElement) {
-      if (isPlaying) {
-        audioElement.pause();
-      } else {
-        audioElement.play();
-      }
-      setIsPlaying(!isPlaying);
+    const audioElement = audioRef.current;
+    if (!audioElement || !audioUrl) {
+      return;
     }
+    if (isPlaying) {
+      playRequestRef.current += 1;
+      audioElement.pause();
+      setPlayingUrl(null);
+      return;
+    }
+    const request = ++playRequestRef.current;
+    const url = audioUrl;
+    audioElement.playbackRate = audioSpeed;
+    setPlayingUrl(url);
+    void audioElement.play().then(
+      () => {
+        if (request !== playRequestRef.current) {
+          return;
+        }
+        setPlayingUrl(url);
+      },
+      () => {
+        if (request !== playRequestRef.current) {
+          return;
+        }
+        setPlayingUrl(null);
+      }
+    );
   };
 
   return (
@@ -136,9 +172,10 @@ export default function VerseReader({ verse, onNext, onPrevious }: VerseReaderPr
             )}
           </div>
           <audio
-            id="verse-audio"
-            src={normalizedVerse.audio[0].url}
-            onEnded={() => setIsPlaying(false)}
+            ref={audioRef}
+            key={audioUrl}
+            src={audioUrl}
+            onEnded={() => setPlayingUrl(null)}
             className="mt-4 w-full"
           />
         </div>
