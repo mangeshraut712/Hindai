@@ -19,8 +19,8 @@ export function MeditationTimer({ className }: MeditationTimerProps) {
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [currentPhase, setCurrentPhase] = useState<"inhale" | "hold" | "exhale">("inhale");
 
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
   const bellAudioRef = useRef<HTMLAudioElement | null>(null);
+  const isActiveRef = useRef(isActive);
 
   const handleTimerComplete = useCallback(() => {
     setIsActive(false);
@@ -33,6 +33,15 @@ export function MeditationTimer({ className }: MeditationTimerProps) {
     }
     track("meditation_completed", { duration });
   }, [soundEnabled, duration]);
+  const completeRef = useRef(handleTimerComplete);
+
+  useEffect(() => {
+    completeRef.current = handleTimerComplete;
+  }, [handleTimerComplete]);
+
+  useEffect(() => {
+    isActiveRef.current = isActive;
+  }, [isActive]);
 
   useEffect(() => {
     // Initialize audio (using Web Audio API for bell sounds)
@@ -40,35 +49,38 @@ export function MeditationTimer({ className }: MeditationTimerProps) {
       bellAudioRef.current = new Audio("/bell.mp3"); // You'll need to add a bell sound file
       bellAudioRef.current.volume = 0.3;
     }
-
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
   }, []);
 
   useEffect(() => {
+    // A running session keeps its remaining time. Duration only sets the clock
+    // before the session starts; otherwise this effect restarts the countdown.
+    if (isActiveRef.current) {
+      return;
+    }
     setTimeLeft(duration * 60);
   }, [duration]);
 
   useEffect(() => {
-    if (isActive && !isPaused) {
-      intervalRef.current = setInterval(() => {
-        setTimeLeft((time) => {
-          if (time <= 1) {
-            handleTimerComplete();
-            return 0;
-          }
-          return time - 1;
-        });
-      }, 1000);
-    } else {
-      if (intervalRef.current) clearInterval(intervalRef.current);
+    if (!isActive || isPaused) {
+      return;
     }
 
+    // Hold the interval id in this effect. Putting the completion callback in
+    // the dependency list restarts the clock when the bell setting changes.
+    const intervalId = setInterval(() => {
+      setTimeLeft((time) => {
+        if (time <= 1) {
+          completeRef.current();
+          return 0;
+        }
+        return time - 1;
+      });
+    }, 1000);
+
     return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
+      clearInterval(intervalId);
     };
-  }, [isActive, isPaused, handleTimerComplete]);
+  }, [isActive, isPaused]);
 
   // Breathing guide effect
   useEffect(() => {

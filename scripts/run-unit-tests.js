@@ -2,7 +2,7 @@
 
 const { spawnSync } = require("node:child_process");
 const { readdirSync, statSync } = require("node:fs");
-const { join } = require("node:path");
+const { join, resolve } = require("node:path");
 
 function collectTests(dir, acc = []) {
   for (const name of readdirSync(dir)) {
@@ -11,22 +11,35 @@ function collectTests(dir, acc = []) {
       collectTests(path, acc);
       continue;
     }
-    if (name.endsWith(".test.ts")) {
+    if (name.endsWith(".test.ts") || name.endsWith(".test.tsx")) {
       acc.push(path);
     }
   }
   return acc;
 }
 
+function run(files) {
+  if (files.length === 0) {
+    return 0;
+  }
+  const result = spawnSync(process.execPath, ["--import", "tsx", "--test", ...files], {
+    stdio: "inherit",
+    env: { ...process.env, TSX_TSCONFIG_PATH: resolve("tsconfig.test.json") },
+    shell: false,
+  });
+  return result.status === null ? 1 : result.status;
+}
+
 const files = collectTests("src");
 if (files.length === 0) {
-  console.error("No src/**/*.test.ts files found.");
+  console.error("No src/**/*.test.ts or src/**/*.test.tsx files found.");
   process.exit(1);
 }
 
-const result = spawnSync("npx", ["tsx", "--tsconfig", "tsconfig.json", "--test", ...files], {
-  stdio: "inherit",
-  shell: process.platform === "win32",
-});
-
-process.exit(result.status === null ? 1 : result.status);
+// Component tests install a DOM. Keep them in their own process so node tests
+// that branch on `window` still see the server environment.
+const tsFiles = files.filter((file) => file.endsWith(".test.ts"));
+const tsxFiles = files.filter((file) => file.endsWith(".test.tsx"));
+const tsStatus = run(tsFiles);
+const tsxStatus = run(tsxFiles);
+process.exit(tsStatus !== 0 ? tsStatus : tsxStatus);
