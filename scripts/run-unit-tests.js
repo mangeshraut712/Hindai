@@ -22,15 +22,11 @@ function run(files) {
   if (files.length === 0) {
     return 0;
   }
-  const result = spawnSync(
-    process.execPath,
-    ["--import", "tsx", "--test", ...files],
-    {
-      stdio: "inherit",
-      env: { ...process.env, TSX_TSCONFIG_PATH: resolve("tsconfig.test.json") },
-      shell: false,
-    }
-  );
+  const result = spawnSync(process.execPath, ["--import", "tsx", "--test", ...files], {
+    stdio: "inherit",
+    env: { ...process.env, TSX_TSCONFIG_PATH: resolve("tsconfig.test.json") },
+    shell: false,
+  });
   return result.status === null ? 1 : result.status;
 }
 
