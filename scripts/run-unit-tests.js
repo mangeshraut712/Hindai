@@ -24,7 +24,7 @@ function run(files) {
   }
   const result = spawnSync(
     process.execPath,
-    ["--experimental-test-module-mocks", "--import", "tsx", "--test", ...files],
+    ["--import", "tsx", "--test", ...files],
     {
       stdio: "inherit",
       env: { ...process.env, TSX_TSCONFIG_PATH: resolve("tsconfig.test.json") },
