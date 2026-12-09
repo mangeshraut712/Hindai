@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { analyzeManuscriptImage } from "@/lib/ai/gemma";
+import { requestClientKey } from "@/lib/ai/model-guard";
 
 export const runtime = "nodejs";
 
@@ -28,7 +29,12 @@ export async function POST(request: NextRequest) {
     const imageBuffer = await image.arrayBuffer();
     const base64Image = Buffer.from(imageBuffer).toString("base64");
 
-    const result = await analyzeManuscriptImage(base64Image, image.type || "image/png", query);
+    const result = await analyzeManuscriptImage(
+      base64Image,
+      image.type || "image/png",
+      query,
+      requestClientKey(request)
+    );
 
     return NextResponse.json({
       response: result.response,
