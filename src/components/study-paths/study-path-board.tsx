@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Bookmark, CheckCircle2, Download, GraduationCap, Share2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { publicUrl } from "@/lib/site";
 import { studyPaths } from "@/lib/study-paths";
 import { getLocalStorageItem, setLocalStorageItem } from "@/lib/utils";
 
@@ -33,7 +34,7 @@ export function StudyPathBoard() {
   };
 
   const sharePath = async (pathId: string) => {
-    const url = `${window.location.origin}/study-paths/#${pathId}`;
+    const url = new URL(publicUrl(`/study-paths/#${pathId}`), window.location.origin).href;
     if (navigator.share) {
       await navigator.share({
         title: "Hind AI Study Path",
@@ -56,7 +57,7 @@ export function StudyPathBoard() {
       "",
       ...path.steps.map(
         (step, index) =>
-          `${index + 1}. ${step.title}\n${step.description}\nOpen: ${window.location.origin}${step.href}`
+          `${index + 1}. ${step.title}\n${step.description}\nOpen: ${new URL(publicUrl(step.href), window.location.origin).href}`
       ),
     ].join("\n\n");
 
