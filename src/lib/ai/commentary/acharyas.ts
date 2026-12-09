@@ -149,7 +149,7 @@ export const ACHARYA_PROFILES: Record<AcharyaPerspective, AcharyaProfile> = {
 };
 
 export function getAcharyaProfile(perspective: AcharyaPerspective): AcharyaProfile {
-  return ACHARYA_PROFILES[perspective];
+  return ACHARYA_PROFILES[perspective] ?? ACHARYA_PROFILES.general;
 }
 
 export function getAllAcharyas(): AcharyaProfile[] {
