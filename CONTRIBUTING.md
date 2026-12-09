@@ -92,6 +92,8 @@ Open <http://localhost:3000> in your browser.
 | `npm run test:e2e`     | Run Playwright E2E tests                     |
 | `npm run security`     | Run an `npm audit`                           |
 
+Run `npm run performance` to build and preview the production app at <http://127.0.0.1:3001>.
+
 ### Recommended Branch Naming
 
 Use the following prefix conventions:
