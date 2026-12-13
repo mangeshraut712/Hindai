@@ -95,9 +95,10 @@ test("play state follows the verse that is on screen", async () => {
 
 test("a late play resolution does not revive ended audio", async () => {
   let resolvePlay!: () => void;
-  window.HTMLMediaElement.prototype.play = () => new Promise<void>((resolve) => {
-    resolvePlay = resolve;
-  });
+  window.HTMLMediaElement.prototype.play = () =>
+    new Promise<void>((resolve) => {
+      resolvePlay = resolve;
+    });
   const view = render(<VerseReader verse={verse(1, "/audio/one.mp3")} />);
   fireEvent.click(screen.getByRole("button", { name: "▶ Play" }));
   fireEvent.ended(view.container.querySelector("audio")!);
