@@ -110,20 +110,11 @@ export default function VerseReader({ verse, onNext, onPrevious }: VerseReaderPr
     const url = audioUrl;
     audioElement.playbackRate = audioSpeed;
     setPlayingUrl(url);
-    void audioElement.play().then(
-      () => {
-        if (request !== playRequestRef.current) {
-          return;
-        }
-        setPlayingUrl(url);
-      },
-      () => {
-        if (request !== playRequestRef.current) {
-          return;
-        }
+    void audioElement.play().catch(() => {
+      if (request === playRequestRef.current) {
         setPlayingUrl(null);
       }
-    );
+    });
   };
 
   return (
