@@ -6,7 +6,7 @@
   "description": "Hind AI - AI-Powered Digital Library of Ancient Indian Scriptures",
   "packageManager": "npm@11.12.1",
   "engines": {
-    "node": ">=22",
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0",
     "npm": ">=9.0.0"
   },
   "scripts": {
