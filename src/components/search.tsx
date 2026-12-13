@@ -53,6 +53,41 @@ const verseData: SearchResult[] = sampleVerses.map((verse) => {
   };
 });
 
+const MAX_SEARCH_RESULTS = 8;
+const DEBOUNCE_MS = 150;
+
+function findSearchResults(searchQuery: string) {
+  const lowerQuery = searchQuery.toLowerCase();
+  const libraryHits: SearchResult[] = retrieveSitePages(searchQuery).hits.map((hit) => ({
+    id: hit.href,
+    title: hit.title,
+    description: hit.snippet,
+    category: hit.kind,
+    href: hit.href,
+    sanskrit: hit.titleSa,
+    type: "text",
+  }));
+  const filtered = scriptureData.filter(
+    (item) =>
+      item.title.toLowerCase().includes(lowerQuery) ||
+      item.description.toLowerCase().includes(lowerQuery) ||
+      item.category.toLowerCase().includes(lowerQuery) ||
+      item.sanskrit?.includes(searchQuery)
+  );
+  const verseMatches = searchVerses(searchQuery)
+    .map((verse) => verseData.find((item) => item.id === verse.id))
+    .filter((item): item is SearchResult => Boolean(item));
+
+  const seen = new Set<string>();
+  return [...libraryHits, ...filtered, ...verseMatches]
+    .filter((item) => {
+      if (seen.has(item.href)) return false;
+      seen.add(item.href);
+      return true;
+    })
+    .slice(0, MAX_SEARCH_RESULTS);
+}
+
 export function SearchDialog({
   open,
   onOpenChange,
@@ -66,7 +101,9 @@ export function SearchDialog({
   const router = useRouter();
   const searchTimeout = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  useEffect(() => () => clearTimeout(searchTimeout.current), []);
+  useEffect(() => {
+    return () => clearTimeout(searchTimeout.current);
+  }, []);
 
   const handleSearch = useCallback((searchQuery: string) => {
     clearTimeout(searchTimeout.current);
@@ -88,34 +125,7 @@ export function SearchDialog({
 
     // Debounce local search so only the current query produces results.
     searchTimeout.current = setTimeout(() => {
-      const libraryHits: SearchResult[] = retrieveSitePages(searchQuery).hits.map((hit) => ({
-        id: hit.href,
-        title: hit.title,
-        description: hit.snippet,
-        category: hit.kind,
-        href: hit.href,
-        sanskrit: hit.titleSa,
-        type: "text",
-      }));
-      const filtered = scriptureData.filter(
-        (item) =>
-          item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          item.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          item.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          item.sanskrit?.includes(searchQuery)
-      );
-      const verseMatches = searchVerses(searchQuery)
-        .map((verse) => verseData.find((item) => item.id === verse.id))
-        .filter((item): item is SearchResult => Boolean(item));
-
-      const seen = new Set<string>();
-      const merged = [...libraryHits, ...filtered, ...verseMatches]
-        .filter((item) => {
-          if (seen.has(item.href)) return false;
-          seen.add(item.href);
-          return true;
-        })
-        .slice(0, 8);
+      const merged = findSearchResults(searchQuery);
       setResults(merged);
 
       // Track search results
@@ -125,19 +135,22 @@ export function SearchDialog({
         has_results: merged.length > 0,
       });
       setIsLoading(false);
-    }, 150);
+    }, DEBOUNCE_MS);
   }, []);
 
-  const handleSelect = (href: string) => {
-    track("search_result_selected", {
-      destination: href,
-      query: query.trim(),
-    });
+  const handleSelect = useCallback(
+    (href: string) => {
+      track("search_result_selected", {
+        destination: href,
+        query: query.trim(),
+      });
 
-    onOpenChange(false);
-    handleSearch("");
-    router.push(href);
-  };
+      onOpenChange(false);
+      handleSearch("");
+      router.push(href);
+    },
+    [query, onOpenChange, handleSearch, router]
+  );
 
   // Track dialog state changes
   useEffect(() => {
