@@ -67,7 +67,12 @@ export function FestivalArticle({ festival }: { festival: UtsavEntry }) {
           </p>
           <h1 className="text-foreground mt-3 font-serif text-4xl sm:text-5xl">{festival.name}</h1>
           <p className="font-devanagari text-primary mt-2 text-2xl">{festival.sanskrit}</p>
-          <p className="text-muted-foreground mt-3 text-sm">{formatCivil(festival.dateISO)}</p>
+          <p className="text-muted-foreground mt-3 flex flex-wrap gap-x-4 text-sm">
+            <time dateTime={festival.dateISO}>{formatCivil(festival.dateISO)}</time>
+            {festival.nextDateISO && (
+              <time dateTime={festival.nextDateISO}>{formatCivil(festival.nextDateISO)}</time>
+            )}
+          </p>
           <p className="text-muted-foreground mt-1 text-xs">{festival.lunarHint}</p>
         </div>
       </section>
