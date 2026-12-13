@@ -100,46 +100,42 @@ export function SearchDialog({
       setIsLoading(true);
       searchTimeoutRef.current = setTimeout(() => {
         searchTimeoutRef.current = null;
-        if (searchQuery.trim() === "") {
-          setResults([]);
-        } else {
-          const libraryHits: SearchResult[] = retrieveSitePages(searchQuery).hits.map((hit) => ({
-            id: hit.href,
-            title: hit.title,
-            description: hit.snippet,
-            category: hit.kind,
-            href: hit.href,
-            sanskrit: hit.titleSa,
-            type: "text",
-          }));
-          const filtered = scriptureData.filter(
-            (item) =>
-              item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-              item.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-              item.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
-              item.sanskrit?.includes(searchQuery)
-          );
-          const verseMatches = searchVerses(searchQuery)
-            .map((verse) => verseData.find((item) => item.id === verse.id))
-            .filter((item): item is SearchResult => Boolean(item));
+        const libraryHits: SearchResult[] = retrieveSitePages(searchQuery).hits.map((hit) => ({
+          id: hit.href,
+          title: hit.title,
+          description: hit.snippet,
+          category: hit.kind,
+          href: hit.href,
+          sanskrit: hit.titleSa,
+          type: "text",
+        }));
+        const filtered = scriptureData.filter(
+          (item) =>
+            item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            item.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            item.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            item.sanskrit?.includes(searchQuery)
+        );
+        const verseMatches = searchVerses(searchQuery)
+          .map((verse) => verseData.find((item) => item.id === verse.id))
+          .filter((item): item is SearchResult => Boolean(item));
 
-          const seen = new Set<string>();
-          const merged = [...libraryHits, ...filtered, ...verseMatches]
-            .filter((item) => {
-              if (seen.has(item.href)) return false;
-              seen.add(item.href);
-              return true;
-            })
-            .slice(0, 8);
-          setResults(merged);
+        const seen = new Set<string>();
+        const merged = [...libraryHits, ...filtered, ...verseMatches]
+          .filter((item) => {
+            if (seen.has(item.href)) return false;
+            seen.add(item.href);
+            return true;
+          })
+          .slice(0, 8);
+        setResults(merged);
 
-          // Track search results
-          track("search_results", {
-            query: searchQuery.trim(),
-            results_count: merged.length,
-            has_results: merged.length > 0,
-          });
-        }
+        // Track search results
+        track("search_results", {
+          query: searchQuery.trim(),
+          results_count: merged.length,
+          has_results: merged.length > 0,
+        });
         setIsLoading(false);
       }, 150);
     },
