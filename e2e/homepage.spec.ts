@@ -124,3 +124,55 @@ test.describe("Homepage Layout Tests", () => {
     await expect(page.locator("#main-content")).toBeVisible();
   });
 });
+
+test.describe("Sadhana history dashboard", () => {
+  for (const stored of ["null", "{}", "[null]", "{"]) {
+    test(`invalid history ${stored} leaves the homepage usable`, async ({ page }) => {
+      await page.addInitScript((value) => {
+        localStorage.setItem("hind-ai-sadhana-history", value);
+      }, stored);
+      await page.goto("/");
+      await expect(
+        page.getByRole("heading", { name: "Track your spiritual progress." })
+      ).toBeVisible();
+      const chants = page.getByText("Daily Sadhana Chants", { exact: true }).locator("..");
+      await expect(chants.locator("p").nth(1)).toHaveText("0");
+    });
+  }
+
+  test("only valid numeric counts contribute to session totals", async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        "hind-ai-sadhana-history",
+        JSON.stringify([
+          { count: 108 },
+          { count: 108 },
+          { count: "108" },
+          { count: -1 },
+          { count: 1.5 },
+          null,
+        ])
+      );
+    });
+    await page.goto("/");
+    const chants = page.getByText("Daily Sadhana Chants", { exact: true }).locator("..");
+    await expect(chants.locator("p").nth(1)).toHaveText("216");
+    await expect(chants).toContainText("Completed 2 full Malas");
+    const sessions = page.getByText("Sadhana Sessions", { exact: true }).locator("..");
+    await expect(sessions.locator("p").nth(1)).toHaveText("2");
+    await expect
+      .poll(() => page.evaluate(() => localStorage.getItem("hind-ai-sadhana-history")))
+      .toBe(
+        JSON.stringify([
+          { count: 108 },
+          { count: 108 },
+          { count: "108" },
+          { count: -1 },
+          { count: 1.5 },
+          null,
+        ])
+      );
+    await page.reload();
+    await expect(chants.locator("p").nth(1)).toHaveText("216");
+  });
+});
