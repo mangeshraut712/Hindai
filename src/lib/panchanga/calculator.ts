@@ -190,7 +190,7 @@ export class PanchangaCalculator {
     const month = date.getMonth();
     // Adjust for season (simplified)
     const seasonalOffset = Math.sin(((month - 3) / 12) * Math.PI * 2) * 60; // minutes
-    const sunriseHour = 6 + seasonalOffset / 60;
+    const sunriseHour = 6 - seasonalOffset / 60; // longer summer days: sunrise earlier
     const sunsetHour = 18 + seasonalOffset / 60;
 
     const sunrise = `${Math.floor(sunriseHour).toString().padStart(2, "0")}:${Math.floor(

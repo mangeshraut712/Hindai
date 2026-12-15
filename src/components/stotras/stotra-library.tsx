@@ -78,7 +78,7 @@ const stotraItems: StotraItem[] = [
     description:
       "Comprehensive collection of thousand-name hymns for Vishnu, Shiva, Devi, and other deities.",
     type: "sahasranama",
-    href: "/sahasranama",
+    href: "/sahasranama-collection",
     audioAvailable: false,
   },
   {

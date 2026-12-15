@@ -27,3 +27,10 @@ test("the fixed karanas at the ends of the lunar month are distinct", () => {
   assert.equal(karanaNameForHalf(30, true), "Naga");
   assert.equal(PanchangaCalculator.getDate(new Date("2024-02-08T18:00:00Z")).karana.name, "Naga");
 });
+
+test("sunrise is earlier in June than in December, and days are longer in summer", () => {
+  const summer = PanchangaCalculator.getDate(new Date(2026, 5, 21, 12));
+  const winter = PanchangaCalculator.getDate(new Date(2026, 11, 21, 12));
+  assert.ok(summer.sunrise < winter.sunrise, `${summer.sunrise} vs ${winter.sunrise}`);
+  assert.ok(summer.sunset > winter.sunset, `${summer.sunset} vs ${winter.sunset}`);
+});

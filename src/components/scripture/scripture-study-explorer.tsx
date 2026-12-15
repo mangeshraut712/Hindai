@@ -13,6 +13,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { ScriptureVerse } from "@/types/scripture";
 import { getLocalStorageItem, setLocalStorageItem } from "@/lib/utils";
+import {
+  listMandalas,
+  suktasInMandala,
+  verseMandala,
+  versesInSukta,
+} from "@/lib/rigveda-navigation";
 
 type ScriptureStudyExplorerProps = {
   verses: ScriptureVerse[];
@@ -31,15 +37,7 @@ export function ScriptureStudyExplorer({
   // Check if this is Rigveda (has mandala and sukta fields)
   const isRigveda = scriptureSlug === "rigveda" || verses.some((v) => v.mandala !== undefined);
 
-  const mandalas = useMemo(
-    () =>
-      [
-        ...new Set(
-          verses.map((verse) => verse.mandala).filter((m): m is number => m !== undefined)
-        ),
-      ].sort((a, b) => a - b),
-    [verses]
-  );
+  const mandalas = useMemo(() => listMandalas(verses), [verses]);
 
   const chapters = useMemo(
     () => [...new Set(verses.map((verse) => verse.chapter))].sort((a, b) => a - b),
@@ -49,26 +47,13 @@ export function ScriptureStudyExplorer({
   const [selectedMandala, setSelectedMandala] = useState(mandalas[0] || chapters[0]);
   const [selectedChapter, setSelectedChapter] = useState(chapters[0]);
 
-  const suktas = useMemo(
-    () =>
-      [
-        ...new Set(
-          verses
-            .filter((v) => v.mandala === selectedMandala)
-            .map((verse) => verse.sukta)
-            .filter((s): s is number => s !== undefined)
-        ),
-      ].sort((a, b) => a - b),
-    [selectedMandala, verses]
-  );
+  const suktas = useMemo(() => suktasInMandala(verses, selectedMandala), [selectedMandala, verses]);
 
   const [selectedSukta, setSelectedSukta] = useState(suktas[0]);
 
   const chapterVerses = useMemo(() => {
     if (isRigveda && selectedMandala !== undefined && selectedSukta !== undefined) {
-      return verses
-        .filter((verse) => verse.mandala === selectedMandala && verse.sukta === selectedSukta)
-        .sort((a, b) => a.verse - b.verse);
+      return versesInSukta(verses, selectedMandala, selectedSukta);
     }
     return verses
       .filter((verse) => verse.chapter === selectedChapter)
@@ -151,12 +136,10 @@ export function ScriptureStudyExplorer({
                 size="sm"
                 onClick={() => {
                   setSelectedMandala(mandala);
-                  const firstSukta = suktas[0];
+                  const firstSukta = suktasInMandala(verses, mandala)[0];
                   if (firstSukta) {
                     setSelectedSukta(firstSukta);
-                    const firstVerse = verses
-                      .filter((verse) => verse.mandala === mandala && verse.sukta === firstSukta)
-                      .sort((a, b) => a.verse - b.verse)[0];
+                    const firstVerse = versesInSukta(verses, mandala, firstSukta)[0];
                     if (firstVerse) {
                       setSelectedVerseId(firstVerse.id);
                     }
@@ -176,11 +159,7 @@ export function ScriptureStudyExplorer({
                     size="sm"
                     onClick={() => {
                       setSelectedSukta(sukta);
-                      const firstVerse = verses
-                        .filter(
-                          (verse) => verse.mandala === selectedMandala && verse.sukta === sukta
-                        )
-                        .sort((a, b) => a.verse - b.verse)[0];
+                      const firstVerse = versesInSukta(verses, selectedMandala, sukta)[0];
                       if (firstVerse) {
                         setSelectedVerseId(firstVerse.id);
                       }
@@ -215,7 +194,7 @@ export function ScriptureStudyExplorer({
         {selectedVerse ? (
           <span className="text-muted-foreground text-xs">
             {isRigveda
-              ? `Reading Mandala ${selectedVerse.mandala}, Sukta ${selectedVerse.sukta}, Verse ${selectedVerse.verse}`
+              ? `Reading Mandala ${verseMandala(selectedVerse)}, Sukta ${selectedVerse.sukta}, Verse ${selectedVerse.verse}`
               : `Continue reading from chapter ${selectedVerse.chapter}, verse ${selectedVerse.verse}`}
           </span>
         ) : null}
@@ -237,7 +216,7 @@ export function ScriptureStudyExplorer({
                 <div>
                   <p className="text-muted-foreground text-[11px] tracking-[0.3em] uppercase">
                     {isRigveda
-                      ? `Mandala ${selectedVerse.mandala}, Sukta ${selectedVerse.sukta}`
+                      ? `Mandala ${verseMandala(selectedVerse)}, Sukta ${selectedVerse.sukta}`
                       : `Chapter ${selectedVerse.chapter}`}
                   </p>
                   <h3 className="text-foreground mt-2 text-3xl font-semibold tracking-[-0.04em]">

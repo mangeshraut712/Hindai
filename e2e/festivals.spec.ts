@@ -12,6 +12,10 @@ test.describe("Festival encyclopedia", () => {
       .first()
       .click();
     await expect(page).toHaveURL(/\/festivals\/maha-shivaratri/);
+    const dates = page.locator("article section").first().locator("time");
+    await expect(dates).toHaveText([/15 February 2026/, /6 March 2027/]);
+    await expect(dates.nth(0)).toHaveAttribute("datetime", "2026-02-15");
+    await expect(dates.nth(1)).toHaveAttribute("datetime", "2027-03-06");
     await expect(page.getByRole("heading", { name: "Origin / katha" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "In the temple" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Do", exact: true })).toBeVisible();
