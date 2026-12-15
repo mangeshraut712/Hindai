@@ -62,3 +62,22 @@ test.describe("Responsive Design Tests", () => {
     expect(sectionCount).toBeGreaterThan(3);
   });
 });
+
+test("mobile language selection is independent of the menu description", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 760 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open navigation menu" }).press("Enter");
+  const menu = page.getByRole("dialog", { name: "Hind AI" });
+  await expect(menu).toBeVisible();
+  const description = await menu.getAttribute("aria-describedby");
+  expect(description).toBeTruthy();
+  await expect(page.locator(`[id="${description}"]`).getByRole("button")).toHaveCount(0);
+
+  const languages = menu.getByRole("group", { name: "Site language" });
+  const marathi = languages.getByRole("button", { name: "Marathi" });
+  const tamil = languages.getByRole("button", { name: "Tamil" });
+  await expect(marathi).toHaveAttribute("aria-pressed", "true");
+  await tamil.press("Enter");
+  await expect(tamil).toHaveAttribute("aria-pressed", "true");
+  await expect(marathi).toHaveAttribute("aria-pressed", "false");
+});
