@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
@@ -24,6 +24,7 @@ import { CANONICAL_COUNTS } from "@/lib/data/canonical-counts";
 import { featuredScriptures } from "@/lib/scripture-catalog";
 import { EXPLORE_DESTINATIONS } from "@/lib/site-nav";
 import { GurukulDiagrams } from "@/components/gurukul/gurukul-diagrams";
+import { summarizeSadhanaHistory } from "@/lib/sadhana/history-summary";
 
 const studyModes = [
   {
@@ -568,15 +569,6 @@ function FeaturedVerses() {
   );
 }
 
-interface SessionEntry {
-  id: string;
-  mantraId: string;
-  mantraName: string;
-  count: number;
-  goal: number;
-  completedAt: string;
-}
-
 const milestones = [
   {
     stage: 1,
@@ -626,24 +618,21 @@ const milestones = [
 ];
 
 function LearningJourney() {
-  const [history, setHistory] = useState<SessionEntry[]>([]);
+  const [summary, setSummary] = useState(() => summarizeSadhanaHistory([]));
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
     try {
       const stored = window.localStorage.getItem("hind-ai-sadhana-history");
-      if (stored) {
-        setHistory(JSON.parse(stored));
-      }
+      const parsed: unknown = stored ? JSON.parse(stored) : [];
+      setSummary(summarizeSadhanaHistory(parsed));
     } catch (err) {
       console.error(err);
     }
     setHydrated(true);
   }, []);
 
-  const totalChants = useMemo(() => history.reduce((acc, s) => acc + s.count, 0), [history]);
-  const totalMalas = useMemo(() => Math.floor(totalChants / 108), [totalChants]);
-  const totalSessions = history.length;
+  const { totalChants, totalMalas, totalSessions } = summary;
 
   if (!hydrated) {
     return (
@@ -695,7 +684,7 @@ function LearningJourney() {
               </div>
               <div>
                 <p className="text-muted-foreground text-xs tracking-wider uppercase">
-                  Active Sadhana Days
+                  Sadhana Sessions
                 </p>
                 <p className="text-foreground mt-1 font-serif text-3xl font-semibold">
                   {totalSessions > 0 ? totalSessions : "0"}

@@ -12,10 +12,11 @@ export async function POST(request: NextRequest) {
     }
 
     const acharyaProfile = getAcharyaProfile(perspective || "general");
-    const commentary = generateCommentary(verse, scripture, perspective || "general", question);
+    const resolvedPerspective = acharyaProfile.id;
+    const commentary = generateCommentary(verse, scripture, resolvedPerspective, question);
 
     return NextResponse.json({
-      perspective: perspective || "general",
+      perspective: resolvedPerspective,
       acharyaName: acharyaProfile.name,
       school: acharyaProfile.school,
       commentary: commentary.text,

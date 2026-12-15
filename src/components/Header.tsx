@@ -346,23 +346,29 @@ function MobileMenuHeader({
       <SheetTitle className="text-primary text-left text-xl font-semibold">Hind AI</SheetTitle>
       <SheetDescription className="text-muted-foreground text-left">
         <span className="font-devanagari tracking-[0.16em]">डिजिटल गुरुकुल</span>
-        <div className="border-border bg-card mt-3 flex w-fit items-center gap-1.5 rounded-full border px-1.5 py-1">
-          {SUPPORTED_LANGUAGES.map((lang) => (
-            <button
-              type="button"
-              key={lang}
-              onClick={() => setLanguage(lang)}
-              className={`rounded-full px-2.5 py-1 text-[10px] font-semibold transition-colors ${
-                language === lang
-                  ? "bg-primary/15 text-primary"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {lang === "English" ? "EN" : lang}
-            </button>
-          ))}
-        </div>
       </SheetDescription>
+      <div
+        role="group"
+        aria-label="Site language"
+        className="border-border bg-card mt-3 flex w-fit items-center gap-1.5 rounded-full border px-1.5 py-1"
+      >
+        {SUPPORTED_LANGUAGES.map((lang) => (
+          <button
+            type="button"
+            key={lang}
+            aria-label={lang}
+            aria-pressed={language === lang}
+            onClick={() => setLanguage(lang)}
+            className={`rounded-full px-2.5 py-1 text-[10px] font-semibold transition-colors ${
+              language === lang
+                ? "bg-primary/15 text-primary"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {lang === "English" ? "EN" : lang}
+          </button>
+        ))}
+      </div>
     </SheetHeader>
   );
 }
