@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarDays,
   CheckCircle2,
@@ -114,13 +114,23 @@ export function MantraCounter() {
     setHydrated(true);
   }, []);
 
+  const selectedMantraIdRef = useRef(selectedMantraId);
   useEffect(() => {
-    const handleSetActiveMantra = (e: Event) => {
-      const customEvent = e as CustomEvent<{ mantraId: string }>;
-      if (customEvent.detail && customEvent.detail.mantraId) {
-        setSelectedMantraId(customEvent.detail.mantraId);
+    selectedMantraIdRef.current = selectedMantraId;
+  }, [selectedMantraId]);
+
+  useEffect(() => {
+    const handleSetActiveMantra = (event: Event) => {
+      const mantraId = (event as CustomEvent<{ mantraId?: string }>).detail?.mantraId;
+      if (!mantraId) {
+        return;
+      }
+      // Re-applying the mantra already on the mala must keep the count.
+      // A different mantra starts a new japa.
+      if (mantraId !== selectedMantraIdRef.current) {
         setCount(0);
       }
+      setSelectedMantraId(mantraId);
     };
 
     window.addEventListener("set-active-mantra", handleSetActiveMantra);

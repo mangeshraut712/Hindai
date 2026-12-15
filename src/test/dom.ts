@@ -44,12 +44,9 @@ for (const name of browserGlobals) {
     defineGlobal(name, value);
   }
 }
-let animationFrameId = 0;
-defineGlobal("requestAnimationFrame", (_callback: FrameRequestCallback) => {
-  animationFrameId += 1;
-  return animationFrameId;
-});
-defineGlobal("cancelAnimationFrame", (_id: number) => {});
+
+defineGlobal("requestAnimationFrame", domWindow.requestAnimationFrame.bind(domWindow));
+defineGlobal("cancelAnimationFrame", domWindow.cancelAnimationFrame.bind(domWindow));
 defineGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 
 if (typeof domWindow.HTMLElement.prototype.scrollIntoView !== "function") {
