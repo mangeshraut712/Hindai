@@ -16,6 +16,7 @@ type Book = {
   description: string;
   category: string;
   cover?: string;
+  keyConcepts?: string[];
 };
 
 const featured: Book[] = [
@@ -52,8 +53,23 @@ const featured: Book[] = [
     cover: "/durga-saptashati/cover.webp",
   },
 ];
+// Keep the catalog's alternate titles and searchable topics under the displayed cover.
 const library: Book[] = [
-  ...featured,
+  ...featured.map((book) => {
+    const entry = scriptureCatalog.find((item) => item.href === book.href);
+    if (!entry) return book;
+    return {
+      ...entry,
+      ...book,
+      keyConcepts: [
+        entry.name,
+        entry.sanskrit,
+        entry.description,
+        entry.highlight,
+        ...(entry.keyConcepts ?? []),
+      ],
+    };
+  }),
   ...scriptureCatalog.filter((item) => !featured.some((book) => book.href === item.href)),
 ];
 const routes = new Set(library.map((book) => book.href));
