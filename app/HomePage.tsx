@@ -2,6 +2,10 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
+import { publicUrl } from "@/lib/site";
+import { ReadingShelf } from "./ReadingShelf";
+import styles from "./reading-shelf.module.css";
 import {
   Activity,
   ArrowRight,
@@ -124,131 +128,66 @@ const stats = [
 
 function HomeHero() {
   return (
-    <section className="hero-mesh border-border/60 relative overflow-hidden border-b">
-      <div className="grain-mask absolute inset-0 opacity-45" aria-hidden="true" />
-      <div className="hero-sun -top-24 -right-40 size-104" aria-hidden="true" />
-      <div className="hero-sun -bottom-32 -left-32 size-80 opacity-70" aria-hidden="true" />
-      <div
-        className="temple-grid absolute inset-y-0 right-0 hidden w-[42%] opacity-25 lg:block"
-        aria-hidden="true"
-      />
-
-      <div className="mx-auto grid min-h-[max(600px,75svh)] max-w-7xl items-center gap-8 px-4 pt-14 pb-16 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-14 lg:px-8">
-        <div className="relative z-10 max-w-3xl">
-          <span className="eyebrow">Digital Gurukul • Gemma 4 • English · हिंदी · संस्कृत</span>
-          <div className="mt-8 space-y-6">
-            <div className="space-y-4">
-              <p className="font-devanagari text-primary text-sm tracking-[0.32em]">
-                ज्ञान से मोक्ष तक
-              </p>
-              <p className="font-devanagari text-muted-foreground text-lg tracking-[0.18em]">
-                सत्यमेव जयते · नमस्ते · ॐ
-              </p>
-              <h1 className="text-foreground font-serif text-4xl font-semibold tracking-tighter sm:text-6xl lg:text-7xl">
-                Ancient wisdom,
-                <br />
-                rendered with
-                <span className="text-gradient"> modern clarity.</span>
-              </h1>
-              <p className="section-copy max-w-2xl">
-                Hind AI keeps scripture study calm and legible: browse sacred literature, ask
-                difficult questions, and move between Sanskrit, Hindi, and English without losing
-                atmosphere or context.
-              </p>
-            </div>
-
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <Button variant="premium" size="xl" asChild>
-                <Link href="/contents">
-                  Explore the library
-                  <ArrowRight className="size-4" />
-                </Link>
-              </Button>
-              <Button variant="outline" size="xl" asChild>
-                <Link href="/ai-guide">Ask Guru AI</Link>
-              </Button>
-            </div>
-
-            <p className="text-muted-foreground max-w-2xl text-sm leading-7">
-              Hindu scripture is a vast tradition built over millennia, broadly organized into{" "}
-              <strong>Shruti</strong> (revealed scripture) and <strong>Smriti</strong> (remembered
-              tradition), with the Bhagavad Gita, Upanishads, Puranas, and epics all occupying
-              distinct but connected places.
-            </p>
-
-            <dl className="border-border/60 flex flex-wrap gap-8 border-t pt-7">
-              {stats.map((stat) => (
-                <div key={stat.label}>
-                  <dt className="text-muted-foreground text-[11px] tracking-[0.28em] uppercase">
-                    {stat.label}
-                  </dt>
-                  <dd className="text-foreground mt-2 font-serif text-3xl font-semibold">
-                    {stat.value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-
-            <div className="bg-background/72 border-border/60 text-muted-foreground rounded-[24px] border p-4 text-sm leading-7">
-              <strong className="text-foreground">Reading map:</strong> Shruti includes the 4 Vedas
-              and the traditional 108 Upanishads. Smriti includes the 2 Itihasas, 18 Major Puranas,
-              18 Upa-Puranas, and the wider world of Shastras and Sutras.
-            </div>
-
-            <Button variant="outline" size="lg" asChild>
-              <Link href="/study-paths">Open guided study paths</Link>
-            </Button>
+    <>
+      <section className={styles.hero}>
+        <Image src={publicUrl("/katha/hero.webp")} priority fill sizes="100vw" alt="" />
+        <div className={styles.heroContent}>
+          <p className={styles.kicker}>
+            Hind AI <span aria-hidden="true">✦</span>{" "}
+            <span className="font-devanagari">ज्ञान से मोक्ष तक</span>
+          </p>
+          <h1 className="font-serif">
+            Your digital <em>gurukul</em>
+          </h1>
+          <p>Read sacred texts, follow a guided study path or bring a question to Guru AI.</p>
+          <div className={styles.actions}>
+            <Link href="/contents">
+              Explore the library <ArrowRight size={18} />
+            </Link>
+            <Link href="/ai-guide">
+              <Bot size={20} /> Ask Guru AI
+            </Link>
           </div>
+          <Link href="/study-paths" className={styles.study}>
+            Open guided study paths <ChevronRight size={16} />
+          </Link>
         </div>
-
-        <div className="relative z-10 pb-6 lg:pb-20">
-          <div className="surface-panel border-primary/20 bg-background/40 hover:border-primary/45 relative overflow-hidden p-8 shadow-[0_32px_80px_-48px_rgba(249,115,22,0.25)] transition-all duration-500 md:p-10">
-            <div className="relative z-10">
-              <span className="eyebrow">Opening invocation</span>
-              <div className="mt-8 space-y-4">
-                <p className="font-devanagari text-primary text-3xl leading-tight tracking-wide transition-all duration-300 select-none sm:text-5xl">
-                  असतो मा सद्गमय
-                </p>
-                <p className="text-muted-foreground max-w-md text-base leading-7">
-                  Lead me from the unreal to the real, from darkness to light, from death to the
-                  deathless.
-                </p>
+      </section>
+      <ReadingShelf />
+      <div className={styles.notes}>
+        <details>
+          <summary>Opening invocation</summary>
+          <p className="font-devanagari text-primary text-2xl">असतो मा सद्गमय</p>
+          <p>
+            Lead me from the unreal to the real, from darkness to light, from death to the
+            deathless.
+          </p>
+        </details>
+        <details>
+          <summary>Reading map</summary>
+          <p>
+            Shruti includes the 4 Vedas and the traditional 108 Upanishads. Smriti includes the 2
+            Itihasas, 18 Major Puranas, 18 Upa-Puranas, and the wider world of Shastras and Sutras.
+          </p>
+          <dl className="mt-4 flex flex-wrap gap-5">
+            {stats.map((stat) => (
+              <div key={stat.label}>
+                <dt className="text-sm">{stat.label}</dt>
+                <dd className="font-serif text-2xl">{stat.value}</dd>
               </div>
-
-              <div className="mt-10 space-y-3">
-                {sampleQuestions.map((question) => (
-                  <Link
-                    key={question}
-                    href={`/ai-guide?q=${encodeURIComponent(question)}`}
-                    className="text-foreground/84 group border-border/60 bg-background/75 hover:border-primary/50 hover:bg-primary/5 block cursor-pointer rounded-[24px] border px-4 py-3 text-sm shadow-[0_20px_45px_-36px_rgba(15,23,42,0.4)] transition-all duration-300 hover:translate-x-1"
-                  >
-                    <span className="flex min-w-0 items-center justify-between gap-2">
-                      <span className="min-w-0 text-pretty">{question}</span>
-                      <ArrowRight className="text-primary size-4 shrink-0 -translate-x-2 opacity-0 transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100" />
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <div className="surface-panel absolute -bottom-8 left-4 hidden w-[78%] p-5 lg:block">
-            <div className="relative z-10 flex items-start gap-3">
-              <div className="bg-accent/12 text-accent flex size-11 items-center justify-center rounded-full">
-                <Languages className="size-5" />
-              </div>
-              <div>
-                <p className="text-foreground text-sm font-semibold">Language-aware study</p>
-                <p className="text-muted-foreground mt-1 text-sm leading-6">
-                  Sanskrit detail, Hindi context, and readable English explanations in one
-                  theme-aware surface.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
+            ))}
+          </dl>
+        </details>
+        <details>
+          <summary>Questions for Guru AI</summary>
+          {sampleQuestions.map((question) => (
+            <Link key={question} href={`/ai-guide?q=${encodeURIComponent(question)}`}>
+              {question} <ArrowRight size={16} />
+            </Link>
+          ))}
+        </details>
       </div>
-    </section>
+    </>
   );
 }
 
@@ -331,14 +270,14 @@ function InterfaceModes() {
           </p>
         </div>
 
-        <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {studyModes.map((mode) => (
             <div
               key={mode.title}
-              className="surface-panel group min-w-0 p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl sm:p-6"
+              className="surface-panel group min-w-0 p-5 transition duration-300 hover:-translate-y-1 hover:shadow-2xl sm:p-6"
             >
               <Link href={mode.href} className="relative z-10 space-y-4">
-                <div className="bg-primary/10 text-primary group-hover:bg-primary/20 flex size-12 items-center justify-center rounded-full transition-all duration-300 group-hover:scale-110">
+                <div className="bg-primary/10 text-primary group-hover:bg-primary/20 flex size-12 items-center justify-center rounded-full transition duration-300 group-hover:scale-110">
                   <mode.icon className="size-5" />
                 </div>
                 <div>
@@ -350,7 +289,7 @@ function InterfaceModes() {
                     {mode.features.map((feature) => (
                       <span
                         key={feature}
-                        className="bg-primary/10 text-primary hover:bg-primary/20 inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-medium transition-all duration-300 hover:scale-105"
+                        className="bg-primary/10 text-primary hover:bg-primary/20 inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-medium transition duration-300 hover:scale-105"
                       >
                         {feature}
                       </span>
@@ -463,9 +402,9 @@ function SanskritToolsSummary() {
         </div>
 
         <div className="mt-12 grid gap-8 sm:grid-cols-1 lg:grid-cols-2">
-          <div className="surface-panel group p-8 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
+          <div className="surface-panel group p-8 transition duration-300 hover:-translate-y-1 hover:shadow-xl">
             <div className="relative z-10 space-y-6">
-              <div className="flex size-14 items-center justify-center rounded-full bg-linear-to-br from-purple-500/20 to-pink-500/20 text-purple-600 transition-all duration-300 group-hover:scale-110 group-hover:from-purple-500/30 group-hover:to-pink-500/30">
+              <div className="flex size-14 items-center justify-center rounded-full bg-linear-to-br from-purple-500/20 to-pink-500/20 text-purple-600 transition duration-300 group-hover:scale-110 group-hover:from-purple-500/30 group-hover:to-pink-500/30">
                 <Bot className="size-6" />
               </div>
               <div>
@@ -495,9 +434,9 @@ function SanskritToolsSummary() {
             </div>
           </div>
 
-          <div className="surface-panel group p-8 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
+          <div className="surface-panel group p-8 transition duration-300 hover:-translate-y-1 hover:shadow-xl">
             <div className="relative z-10 space-y-6">
-              <div className="flex size-14 items-center justify-center rounded-full bg-linear-to-br from-blue-500/20 to-cyan-500/20 text-blue-600 transition-all duration-300 group-hover:scale-110 group-hover:from-blue-500/30 group-hover:to-cyan-500/30">
+              <div className="flex size-14 items-center justify-center rounded-full bg-linear-to-br from-blue-500/20 to-cyan-500/20 text-blue-600 transition duration-300 group-hover:scale-110 group-hover:from-blue-500/30 group-hover:to-cyan-500/30">
                 <Languages className="size-6" />
               </div>
               <div>
@@ -549,7 +488,7 @@ function FeaturedVerses() {
           {featuredVerses.map((verse) => (
             <div
               key={verse.source}
-              className="surface-panel group border-accent/20 hover:border-accent/40 min-w-[min(20rem,calc(100vw-2.5rem))] shrink-0 snap-center p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl md:min-w-0 md:shrink"
+              className="surface-panel group border-accent/20 hover:border-accent/40 min-w-[min(20rem,calc(100vw-2.5rem))] shrink-0 snap-center p-6 transition duration-300 hover:-translate-y-1 hover:shadow-xl md:min-w-0 md:shrink"
             >
               <div className="relative z-10 space-y-4">
                 <p className="font-devanagari text-primary text-lg leading-relaxed text-pretty">
@@ -753,7 +692,7 @@ function LearningJourney() {
                 <div key={milestone.stage} className="group relative">
                   {/* Timeline node icon */}
                   <div
-                    className={`absolute top-1.5 left-0 flex size-5 translate-x-[-31px] items-center justify-center rounded-full border-4 transition-all duration-300 group-hover:scale-125 md:translate-x-[-41px] ${
+                    className={`absolute top-1.5 left-0 flex size-5 translate-x-[-31px] items-center justify-center rounded-full border-4 transition duration-300 group-hover:scale-125 md:translate-x-[-41px] ${
                       milestone.status === "completed"
                         ? "border-primary/20 bg-primary text-primary-foreground"
                         : milestone.status === "current"
@@ -772,7 +711,7 @@ function LearningJourney() {
 
                   {/* Content Card */}
                   <div
-                    className={`rounded-[24px] border p-5 transition-all duration-300 md:p-6 ${
+                    className={`rounded-[24px] border p-5 transition duration-300 md:p-6 ${
                       milestone.status === "completed"
                         ? "border-primary/25 bg-primary/5 hover:border-primary/40"
                         : milestone.status === "current"
@@ -845,7 +784,7 @@ function ExploreWhereToGo() {
                 Start here
               </p>
               <h2 className="text-foreground mt-2 font-serif text-2xl sm:text-3xl">
-                Eight clear doors into Hind AI
+                Explore Hind AI
               </h2>
             </div>
             <Link href="/guide" className="text-primary text-sm font-semibold">
