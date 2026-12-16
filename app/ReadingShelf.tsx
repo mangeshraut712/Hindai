@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Bookmark, BookOpen, Search, X } from "lucide-react";
 import { matchesScripture, normalizeSearch } from "@/lib/scripture/catalog-search";
+import { GRANTHALAY_HALLS } from "@/lib/granthalay";
 import { scriptureCatalog } from "@/lib/scripture-catalog";
 import { publicUrl } from "@/lib/site";
 import styles from "./reading-shelf.module.css";
@@ -17,6 +18,7 @@ type Book = {
   category: string;
   cover?: string;
   keyConcepts?: string[];
+  highlight?: string;
 };
 
 const featured: Book[] = [
@@ -53,25 +55,35 @@ const featured: Book[] = [
     cover: "/durga-saptashati/cover.webp",
   },
 ];
-// Keep the catalog's alternate titles and searchable topics under the displayed cover.
-const library: Book[] = [
-  ...featured.map((book) => {
-    const entry = scriptureCatalog.find((item) => item.href === book.href);
-    if (!entry) return book;
-    return {
-      ...entry,
-      ...book,
-      keyConcepts: [
-        entry.name,
-        entry.sanskrit,
-        entry.description,
-        entry.highlight,
-        ...(entry.keyConcepts ?? []),
-      ],
-    };
-  }),
-  ...scriptureCatalog.filter((item) => !featured.some((book) => book.href === item.href)),
-];
+// The illustrated reading room and catalog can use different titles for one reader.
+// Keep the four featured covers first and include every other reading-room title in search.
+const room = GRANTHALAY_HALLS.find((hall) => hall.id === "pothi")?.shelves ?? [];
+const roomBooks = room.map((shelf): Book => {
+  const display = featured.find((book) => book.href === shelf.href || book.name === shelf.title);
+  const entry = scriptureCatalog.find((item) => item.href === (display?.href ?? shelf.href));
+  return {
+    ...entry,
+    name: display?.name ?? shelf.title,
+    sanskrit: display?.sanskrit ?? shelf.sanskrit,
+    href: display?.href ?? shelf.href,
+    cover:
+      display?.cover ?? (shelf.href === "/shivlilamrit" ? "/shivlilamrit/cover.webp" : undefined),
+    description: display?.description ?? shelf.note,
+    category: display?.category ?? "Pothi",
+    keyConcepts: [
+      shelf.title,
+      shelf.sanskrit,
+      shelf.note,
+      ...(entry
+        ? [entry.name, entry.sanskrit, entry.description, ...(entry.keyConcepts ?? [])]
+        : []),
+    ],
+  };
+});
+const byRoute = new Map(
+  [...featured, ...scriptureCatalog, ...roomBooks].map((book) => [book.href, book])
+);
+const library: Book[] = [...byRoute.values()];
 const routes = new Set(library.map((book) => book.href));
 const key = "hind-ai-reading-shelf-v1";
 const pageSize = 8;
@@ -79,6 +91,7 @@ const pageSize = 8;
 function useShelf() {
   const [saved, setSaved] = useState(() => new Set<string>());
   const [temporary, setTemporary] = useState(false);
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     function load(event?: StorageEvent) {
       if (event && event.key !== null && event.key !== key) return;
@@ -91,11 +104,13 @@ function useShelf() {
       }
     }
     load();
+    setReady(true);
     window.addEventListener("storage", load);
     return () => window.removeEventListener("storage", load);
   }, []);
 
   function toggle(href: string) {
+    if (!ready) return;
     const next = new Set(saved);
     if (next.has(href)) next.delete(href);
     else next.add(href);
@@ -107,16 +122,18 @@ function useShelf() {
       setTemporary(true);
     }
   }
-  return { saved, toggle, temporary };
+  return { saved, toggle, temporary, ready };
 }
 
 function BookCard({
   book,
   saved,
+  ready,
   toggle,
 }: {
   book: Book;
   saved: boolean;
+  ready: boolean;
   toggle: (href: string) => void;
 }) {
   return (
@@ -140,6 +157,7 @@ function BookCard({
       </Link>
       <button
         type="button"
+        disabled={!ready}
         aria-pressed={saved}
         aria-label={`Save ${book.name}`}
         title={saved ? "Remove from saved" : "Save on this device"}
@@ -179,7 +197,7 @@ function summary(view: ShelfView, term: string, total: number, temporary: boolea
 }
 
 export function ReadingShelf() {
-  const { saved, toggle, temporary } = useShelf();
+  const { saved, toggle, temporary, ready } = useShelf();
   const [view, setView] = useState<ShelfView>("Featured");
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(pageSize);
@@ -239,7 +257,13 @@ export function ReadingShelf() {
       {results.length ? (
         <ul className={styles.collection}>
           {results.slice(0, limit).map((book) => (
-            <BookCard key={book.href} book={book} saved={saved.has(book.href)} toggle={toggle} />
+            <BookCard
+              key={book.href}
+              book={book}
+              ready={ready}
+              saved={saved.has(book.href)}
+              toggle={toggle}
+            />
           ))}
         </ul>
       ) : term ? (
