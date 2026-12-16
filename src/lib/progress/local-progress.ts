@@ -122,7 +122,9 @@ export function localCalendarDaySpan(earlier: Date, later: Date): number {
 }
 
 export function getLocalStreak(reviewDates = loadStore().reviewDates, now = new Date()): number {
-  if (!Array.isArray(reviewDates) || !Number.isFinite(now.getTime())) return 0;
+  if (!Array.isArray(reviewDates) || !(now instanceof Date) || !Number.isFinite(now.getTime())) {
+    return 0;
+  }
 
   // Walk known calendar keys, so duplicates, invalid dates and future entries
   // cannot hide an otherwise consecutive streak. Yesterday gets a grace day.

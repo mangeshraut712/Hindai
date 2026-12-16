@@ -70,3 +70,10 @@ test("counts a local day once and ignores invalid or future reviews", () => {
   assert.equal(getLocalStreak(["2026-02-28", "2026-03-02"], now), 1);
   assert.equal(dates.length, 5);
 });
+
+test("returns zero for an unusable study clock", () => {
+  for (const now of [null, "2026-03-01", new Date(NaN)]) {
+    // Exercise the runtime boundary used by untyped callers.
+    assert.equal(Reflect.apply(getLocalStreak, undefined, [["2026-03-01"], now]), 0);
+  }
+});
