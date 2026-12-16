@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import { Search, Book, Languages } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { scriptureCatalog } from "@/lib/scripture-catalog";
@@ -10,6 +10,7 @@ import Link from "next/link";
 export function ScriptureSearch() {
   const [query, setQuery] = useState("");
 
+  const field = useRef<HTMLInputElement>(null);
   const term = normalizeSearch(query);
   const filteredScriptures = useMemo(() => {
     return term ? scriptureCatalog.filter((item) => matchesScripture(item, term)) : [];
@@ -32,12 +33,26 @@ export function ScriptureSearch() {
       <div className="relative">
         <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2 transform" />
         <Input
+          ref={field}
           aria-label="Search scriptures"
           placeholder="Search by name or concept, e.g. ऋग्वेद or Yoga"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="h-12 pl-10 text-base"
+          className="h-12 pr-20 pl-10 text-base"
         />
+        {query && (
+          <button
+            type="button"
+            aria-label="Clear search"
+            className="hover:bg-accent absolute top-1/2 right-1 min-h-10 -translate-y-1/2 rounded-md px-3 text-sm"
+            onClick={() => {
+              setQuery("");
+              field.current?.focus();
+            }}
+          >
+            Clear
+          </button>
+        )}
       </div>
 
       {term && (
@@ -111,13 +126,6 @@ export function ScriptureSearch() {
               <Search className="text-muted-foreground mx-auto mb-4 size-12" />
               <h3 className="mb-2 text-lg font-medium">No scriptures found</h3>
               <p className="text-muted-foreground mb-4">Try different search terms</p>
-              <button
-                type="button"
-                onClick={() => setQuery("")}
-                className="border-border bg-background hover:bg-accent rounded-md border px-4 py-2 text-sm"
-              >
-                Clear search
-              </button>
             </div>
           )}
         </div>
