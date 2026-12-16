@@ -1,5 +1,6 @@
 "use client";
 
+import { ScriptureSearch } from "@/components/scripture/scripture-search";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight, Sparkles } from "lucide-react";
@@ -67,7 +68,7 @@ export default function ContentsPage() {
                       <Button
                         variant="outline"
                         asChild
-                        className="hover:border-primary/50 transition-all duration-300 hover:scale-105"
+                        className="hover:border-primary/50 transition-[scale,background-color,border-color] duration-300 hover:scale-105"
                       >
                         <Link href={`#${section.id}`}>{section.title}</Link>
                       </Button>
@@ -82,7 +83,7 @@ export default function ContentsPage() {
                 <Button
                   variant="outline"
                   asChild
-                  className="transition-all duration-300 hover:scale-105"
+                  className="transition-[scale,background-color,border-color] duration-300 hover:scale-105"
                 >
                   <Link href="/structure">View scripture structure</Link>
                 </Button>
@@ -91,6 +92,9 @@ export default function ContentsPage() {
           </div>
         </section>
 
+        <div className="mx-auto max-w-7xl px-4 pt-12">
+          <ScriptureSearch />
+        </div>
         <GranthalayHalls />
 
         <section className="px-4 py-20 sm:px-6 lg:px-8">
@@ -150,7 +154,7 @@ export default function ContentsPage() {
                           <Button
                             variant="outline"
                             asChild
-                            className="hover:border-primary/50 hover:bg-primary/5 transition-all duration-300 hover:scale-105"
+                            className="hover:border-primary/50 hover:bg-primary/5 transition-[scale,background-color,border-color] duration-300 hover:scale-105"
                           >
                             <Link href={item.href}>
                               Open entry
@@ -160,7 +164,7 @@ export default function ContentsPage() {
                           <Button
                             variant="ghost"
                             asChild
-                            className="hover:bg-primary/10 transition-all duration-300 hover:scale-105"
+                            className="hover:bg-primary/10 transition-[scale,background-color,border-color] duration-300 hover:scale-105"
                           >
                             <Link href="/ai-guide">
                               Ask in Guru AI

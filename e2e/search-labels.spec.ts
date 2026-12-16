@@ -28,3 +28,27 @@ test("clearing the search cancels pending results", async ({ page }) => {
   await page.clock.runFor(250);
   await expect(page.getByRole("option").first()).toBeVisible();
 });
+
+test("scripture search clears matches and empty results without losing keyboard focus", async ({
+  page,
+}) => {
+  await page.goto("/contents");
+  const field = page.getByRole("textbox", { name: "Search scriptures", exact: true });
+  const clear = page.getByRole("button", { name: "Clear search", exact: true });
+  await field.fill("ऋग्वेद");
+  const result = page.locator("a.group").filter({ hasText: "Rigveda" }).first();
+  await expect(result).toBeVisible();
+  await field.press("Tab");
+  await expect(clear).toBeFocused();
+  await clear.press("Enter");
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue("");
+  await expect(result).toBeHidden();
+
+  await field.fill("no-such-scripture");
+  await expect(page.getByText("No scriptures found")).toBeVisible();
+  await clear.click();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue("");
+  await expect(page.getByText("No scriptures found")).toBeHidden();
+});
