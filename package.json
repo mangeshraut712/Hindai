@@ -99,6 +99,9 @@
     },
     "@typescript-eslint/typescript-estree": {
       "minimatch": "^11.0.4"
+    },
+    "eslint": {
+      "file-entry-cache": "8.0.0"
     }
   },
   "reactDoctor": {
