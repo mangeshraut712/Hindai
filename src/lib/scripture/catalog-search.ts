@@ -17,6 +17,7 @@ export function matchesScripture(
     name: string;
     sanskrit: string;
     description: string;
+    highlight?: string;
     href?: string;
     keyConcepts?: string[];
   },
@@ -28,6 +29,7 @@ export function matchesScripture(
     item.name,
     item.sanskrit,
     item.description,
+    item.highlight ?? "",
     item.href?.split(/[?#]/)[0]?.split("/").filter(Boolean).pop() ?? "",
     ...(item.keyConcepts ?? []),
   ].some((value) => normalizeSearch(value).includes(term));
