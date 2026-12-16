@@ -82,7 +82,7 @@ export function RecitationReader({ recitation }: { recitation: Recitation }) {
   useEffect(() => {
     return () => {
       playingRef.current = false;
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      if (typeof window !== "undefined" && typeof window.speechSynthesis?.cancel === "function") {
         window.speechSynthesis.cancel();
       }
     };
@@ -91,13 +91,18 @@ export function RecitationReader({ recitation }: { recitation: Recitation }) {
   const stop = () => {
     playingRef.current = false;
     setIsPlaying(false);
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+    if (typeof window !== "undefined" && typeof window.speechSynthesis?.cancel === "function") {
       window.speechSynthesis.cancel();
     }
   };
 
   const speakFrom = (index: number) => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+    if (
+      typeof window === "undefined" ||
+      typeof window.speechSynthesis?.speak !== "function" ||
+      typeof window.speechSynthesis?.cancel !== "function" ||
+      typeof window.SpeechSynthesisUtterance !== "function"
+    ) {
       playingRef.current = false;
       setIsPlaying(false);
       setSpeechError("Spoken playback is not supported in this browser. The text is on the page.");

@@ -182,7 +182,10 @@ export default function StudyMode({ scriptureId, chapter }: StudyModeProps) {
         <div className="border-border bg-card mb-6 rounded-lg border-2 p-6 shadow-lg">
           {/* Verse number */}
           <div className="text-muted-foreground mb-4 text-sm">
-            Chapter {currentVerse.chapter}, Verse {currentVerse.verse_num}
+            Chapter {currentVerse.chapter}
+            {currentVerse.verse_num === 0
+              ? ", opening shanti"
+              : `, Verse ${currentVerse.verse_num}`}
           </div>
 
           {/* Sanskrit text */}
@@ -305,7 +308,7 @@ export default function StudyMode({ scriptureId, chapter }: StudyModeProps) {
                     : "theme-chip hover:bg-muted"
               }`}
             >
-              {verse.verse_num}
+              {verse.verse_num === 0 ? "Ś" : verse.verse_num}
             </button>
           ))}
         </div>

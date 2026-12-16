@@ -9,3 +9,5 @@ src/lib/data/shivlilamrit/chapters/*.json
 kaggle/dist/
 kaggle/gemma4-developer-agent/dist/
 
+
+.e2e/

@@ -136,6 +136,40 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  static-flows:
+    name: Static library journeys
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+      - run: npm ci --legacy-peer-deps
+      - run: npx playwright install --with-deps chromium
+      - name: Download Pages export
+        uses: actions/download-artifact@v5
+        with:
+          name: build
+          path: out/
+
+      - name: Run Tester Army static user flows
+        timeout-minutes: 15
+        run: npm run test:flows:static
+
+      - name: Upload Tester Army results
+        uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: tester-army-report
+          path: .e2e/
+          retention-days: 14
+          if-no-files-found: ignore
+
   # ==========================================
   # E2E Tests (runs on pull requests and main branch)
   # ==========================================

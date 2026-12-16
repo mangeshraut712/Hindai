@@ -704,6 +704,8 @@ npm run type-check       # TypeScript strict mode check
 npm run format           # Prettier formatting
 npm run test             # Node.js unit tests (node:test)
 npm run test:e2e         # Run Playwright E2E tests on port 3100
+npm run test:flows       # Tester Army exact user journeys (owned server, port 3112)
+npm run test:flows:static # Test out/ after npm run build:pages
 npm run analyze          # Bundle analysis
 npm run security         # Security audit
 ```
@@ -713,8 +715,8 @@ npm run security         # Security audit
 - ✅ TypeScript: 0 errors, strict mode passing
 - ✅ Lint: Custom `lint-check` script validates TypeScript, Prettier, and basic code quality
 - ✅ Build: 66 app routes generated successfully
-- ✅ Tests: Unit suite via `npm test` (92 cases); E2E coverage via Playwright
-- ✅ E2E Tests: Playwright coverage for critical user flows across 7 spec files
+- Unit/domain tests: `npm test` runs the local TypeScript test suite.
+- Browser coverage: existing Playwright specs plus pinned Tester Army `e2e@0.26.1` / `@e2e-dev/web@0.17.2`; see [flow manifest](tests/flows/README.md). New runner integration, speech/input recovery fixes, and the Devi Mahatmyam alias heading/export/navigation fixes were authored by GPT-6.1 Sol / Codex; independent verification uses GPT-6 Luna.
 - ✅ Prettier: All files formatted with Tailwind plugin
 - ✅ Security: Audit available via `npm run security`
 - ✅ Performance: Dynamic imports, scoped motion, font loading, static asset caching

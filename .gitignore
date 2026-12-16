@@ -108,3 +108,6 @@ playwright/.cache/
 .codacy/
 scripts/tmp/
 lighthouse-report.json
+
+# Tester Army runner artifacts
+.e2e/

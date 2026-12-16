@@ -14,11 +14,19 @@ export const metadata: Metadata = {
 export default function DeviMahatmyamAliasPage() {
   return (
     <main className="mx-auto flex min-h-[50vh] max-w-xl flex-col items-center justify-center gap-4 px-4 text-center">
+      <h1 className="font-display text-3xl font-bold tracking-tight">Devi Mahatmyam</h1>
       <p className="text-muted-foreground text-sm">
         Devi Mahatmyam is published as the Durga Saptashati patha.
       </p>
       <Link href="/durga-saptashati" className="text-primary text-sm font-semibold">
         Continue to दुर्गा सप्तशती →
+      </Link>
+      <Link
+        href="/"
+        className="text-muted-foreground hover:text-primary text-sm"
+        aria-label="Hind AI home"
+      >
+        Back to the library
       </Link>
     </main>
   );

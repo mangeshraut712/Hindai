@@ -161,7 +161,9 @@ export default function ChapterMode({ scriptureId, chapter }: ChapterModeProps) 
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <span className="text-foreground/80 font-bold">{verse.verse_num}.</span>
+                  <span className="text-foreground/80 font-bold">
+                    {verse.verse_num === 0 ? "Ś." : `${verse.verse_num}.`}
+                  </span>
                   <span className="text-lg">{verse.text_devanagari}</span>
                 </div>
                 <div className="flex items-center gap-2">

@@ -28,6 +28,16 @@ That zip could not have passed `validate_directory` / `compile_submission` under
 4. **vLLM thinking config.** `configs/sampling.yaml` had `include_thoughts: false` and no `thinking_budget`. Hosted vLLM expects `include_thoughts: true` plus `thinking_budget` and must omit `thinking_level`.
 5. **Time budget vs 12-hour cap.** The failed upload described 8 minutes per task. Overview hidden set size is about 120 tasks; 8 × 120 is 16 hours of agent time before sandbox overhead. The rebuilt package uses `max_time_minutes: 4.5`, `max_tool_calls: 40`, `max_turns: 60`, `timeout_seconds: 180`.
 
+The earlier local experiment paired 16,384 output tokens and top-p 0.95 with the following public-split limits. Keep these for comparison only. The hosted package uses 8,192 output tokens and the shorter limits above.
+
+```yaml
+evaluation:
+  timeout_seconds: 300
+  max_tool_calls: 80
+  max_time_minutes: 8
+  max_turns: 80
+```
+
 Fixes live in `kaggle/gemma4-developer-agent/`. Pack with `build_submission.py`; contract checks with `validate_submission.py`. `adk-submission` / `swegemma` are **not on PyPI** (`pip install` returns no matching distribution). This repo does not vendor those wheels (Kaggle dataset `metric/gemma-4-developer-agent-wheelhouse`). In this environment, `adk_submission` 0.2.11 sources plus `google-adk==1.36.1` ran `validate_directory`, `discover_declared_models`, and `compile_submission` on the packed zip and returned `LlmAgent` `hindai_developer_agent`. `swegemma eval` was not run (no competition snapshots, no vLLM).
 
 ## Timeline (11:59 PM UTC unless noted)
@@ -59,7 +69,7 @@ submission.zip
 └── skills/                     # optional ADK skills
 ```
 
-`eval_config.yaml` is allowed for per-task limits (Overview). Secondary source: hosted scorer reads `timeout_seconds`, `max_tool_calls`, `max_time_minutes`, `max_turns` under an `evaluation:` key.
+`eval_config.yaml` is allowed for per-task limits (Overview). The pinned Getting Started notebook reads `timeout_seconds`, `max_tool_calls`, `max_time_minutes`, and `max_turns` under an `evaluation:` key.
 
 **Not required for the prediction contest (Overview/Rules):** Kaggle notebook, demo video, public writeup, or a web app. Those do not replace `submission.zip`.
 

@@ -24,7 +24,6 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { gemmaCapabilityPillars, hindAIUseCases } from "@/lib/ai/gemma-capabilities";
-import { CANONICAL_COUNTS } from "@/lib/data/canonical-counts";
 import { featuredScriptures } from "@/lib/scripture-catalog";
 import { EXPLORE_DESTINATIONS } from "@/lib/site-nav";
 import { GurukulDiagrams } from "@/components/gurukul/gurukul-diagrams";
@@ -42,7 +41,7 @@ const studyModes = [
     icon: Library,
     title: "Read by shelf",
     body: "Open the pothis and hymns first, then the name map of Vedas, epics, and Puranas.",
-    features: ["5 full pothis", "9 recitations", "23 festivals", "Tirtha map"],
+    features: ["3 full pothis", "13 recitations", "23 festivals", "Tirtha map"],
     href: "/contents",
   },
   {
@@ -120,10 +119,10 @@ const featuredVerses = [
 ];
 
 const stats = [
-  { value: "4", label: "Vedas" },
-  { value: String(CANONICAL_COUNTS.upanishads), label: "Upanishads" },
-  { value: "18", label: "Mahapuranas" },
-  { value: "2", label: "Itihasas" },
+  { value: "3", label: "Full pothis" },
+  { value: "13", label: "Recitations" },
+  { value: "108", label: "Upanishad names" },
+  { value: "18", label: "Mahapurana names" },
 ];
 
 function HomeHero() {

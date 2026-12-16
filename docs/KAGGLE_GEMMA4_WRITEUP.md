@@ -15,13 +15,13 @@ Coding agents fail not only at "writing the fix" but at localization, malformed 
 
 ## Method
 
-**Agent.** One root `LlmAgent` on the required checkpoint. Instructions require restating expected behavior, hybrid localization (graph tools after a symbol is known; `rg`/skill scripts when graphs are empty), minimal `edit_file`, focused tests, hygiene, then `submit_patch`. Thinking mode is off (`include_thoughts: false`) as a baseline, matching a documented ADK bridge behavior reported in secondary harness notes.
+**Agent.** One root `LlmAgent` on the required checkpoint. Instructions require restating expected behavior, graph search with indexed symbols, text search for issue phrases, `rg` when graphs are empty, minimal `edit_file`, focused tests, hygiene, then `submit_patch`. Sampling uses `top_p: 0.95`, `max_output_tokens: 8192`, `thinking_budget: 4096`, `include_thoughts: true`, and no `thinking_level`.
 
 **Subagent.** `code_analyzer` is read-only (no edit/write/submit). It exists to separate localization from mutation.
 
 **Skills.** `repo_navigation` (bounded grep), `focused_pytest` (offline pytest invocation), `patch_hygiene` (status/diff before submit). Scripts are intended for `run_skill_script` inside the host sandbox.
 
-**Limits.** `eval_config.yaml` sets 300s command timeout, 40 tool calls, 3 minutes, 80 turns. These are starting budgets, not measured optima.
+**Limits.** `eval_config.yaml` sets a 180s command timeout, 40 tool calls, 4.5 minutes, and 60 turns. The host still stops the whole run at 12 hours. These are starting budgets, not measured optima.
 
 **No LoRA in this baseline.** Adapters are allowed but we do not ship invented weights. Fine-tuning remains future work after official local eval.
 

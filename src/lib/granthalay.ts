@@ -27,7 +27,7 @@ export const GRANTHALAY_HALLS: GranthalayHall[] = [
     title: "Reading room",
     sanskrit: "पोथी",
     description:
-      "Marathi original ovis where stored, Marathi story guides where the original ovis are still missing, and the Sanskrit Durga Saptashati patha.",
+      "Marathi original ovis where stored, the Satyanarayan katha in three languages, Marathi story guides where original ovis are still missing, and the Sanskrit Durga Saptashati patha.",
     image: "/shivlilamrit/cover.webp",
     imageAlt: "Artist impression of a manuscript cover for Shivlilamrit",
     shelves: [
@@ -37,6 +37,14 @@ export const GRANTHALAY_HALLS: GranthalayHall[] = [
         href: "/shivlilamrit",
         depth: "full",
         note: "Complete 15 adhyayas of original Marathi ovis",
+        media: ["text", "image", "ask"],
+      },
+      {
+        title: "Satyanarayan Vrat Katha",
+        sanskrit: "सत्यनारायण कथा",
+        href: "/satyanarayan-puja",
+        depth: "full",
+        note: "Five chapters from the supplied Marathi, Hindi, and English books, with Sanskrit and source-page images",
         media: ["text", "image", "ask"],
       },
       {
@@ -82,11 +90,11 @@ export const GRANTHALAY_HALLS: GranthalayHall[] = [
     imageAlt: "Artist impression for the Ganesh aarti collection",
     shelves: [
       {
-        title: "Nine recitations",
+        title: "Thirteen recitations",
         sanskrit: "पाठ",
         href: "/recite",
         depth: "hymn",
-        note: "Chalisa, sahasranama, Atharvashirsha",
+        note: "Chalisa, sahasranama, Atharvashirsha, Saptashati, and nine more stored hymns",
         media: ["text", "audio", "ask"],
       },
       {
@@ -102,7 +110,7 @@ export const GRANTHALAY_HALLS: GranthalayHall[] = [
         sanskrit: "गणेश आरती",
         href: "/ganesh-aarti",
         depth: "hymn",
-        note: "15 Marathi items",
+        note: "15 booklet items",
         media: ["text", "image", "ask"],
       },
       {
@@ -186,7 +194,7 @@ export const GRANTHALAY_HALLS: GranthalayHall[] = [
         sanskrit: "शक्तिपीठ",
         href: "/devi",
         depth: "place",
-        note: "Indexed peethas",
+        note: "Indexed peethas, with yatras labelled separately",
         media: ["image", "text"],
       },
       {
@@ -254,7 +262,7 @@ export const GRANTHALAY_HALLS: GranthalayHall[] = [
     title: "Name map",
     sanskrit: "श्रुति · स्मृति",
     description:
-      "The wider catalog of Vedas, Upanishads, epics, and Puranas. These shelves name the corpus. Open a pothi or hymn above when you want the text itself.",
+      "The wider catalog of Vedas, Upanishads, epics, and Puranas. These shelves name the corpus and give veda, theme, and traditional extent. Open a pothi or hymn above when you want the text itself.",
     image: "/devi/hero.webp",
     imageAlt: "Artist impression of Devi",
     shelves: [
@@ -263,7 +271,7 @@ export const GRANTHALAY_HALLS: GranthalayHall[] = [
         sanskrit: "वेद",
         href: "/contents#vedas",
         depth: "catalog",
-        note: "4 Vedas, 108 Upanishad names",
+        note: "4 Vedas; 10 mukhya Upanishads; 108 Muktika titles",
         media: ["text", "ask"],
       },
       {
@@ -279,7 +287,7 @@ export const GRANTHALAY_HALLS: GranthalayHall[] = [
         sanskrit: "पुराण",
         href: "/contents#puranas",
         depth: "catalog",
-        note: "Names on the shelf",
+        note: "Traditional names; original books not stored",
         media: ["text", "ask"],
       },
       {

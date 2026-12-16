@@ -29,7 +29,9 @@
     "cleanup": "rm -rf .next node_modules/.cache && npm cache clean --force && npm prune",
     "doctor": "react-doctor",
     "kaggle:pack": "python3 kaggle/gemma4-developer-agent/build_submission.py",
-    "postinstall": "node scripts/react-doctor-install.js"
+    "postinstall": "node scripts/react-doctor-install.js",
+    "test:flows": "E2E_TELEMETRY_DISABLED=1 e2e run",
+    "test:flows:static": "HINDAI_E2E_STATIC=1 E2E_TELEMETRY_DISABLED=1 e2e run"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.14",
@@ -59,9 +61,11 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@e2e-dev/core": "0.26.1",
+    "@e2e-dev/web": "0.17.2",
     "@eslint/eslintrc": "^2.1.4",
     "@eslint/js": "^8.57.1",
-    "@playwright/test": "^1.59.1",
+    "@playwright/test": "1.65.1",
     "@tailwindcss/postcss": "^4.3.3",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
@@ -69,10 +73,12 @@
     "@types/node": "^22.10.1",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "e2e": "0.26.1",
     "eslint": "^8.57.1",
     "eslint-config-next": "^15.0.0",
     "eslint-plugin-react-hooks": "^5.2.0",
     "jsdom": "^31.0.1",
+    "playwright": "1.65.1",
     "postcss": "^8.5.33",
     "prettier": "^3.3.2",
     "prettier-plugin-tailwindcss": "^0.8.1",

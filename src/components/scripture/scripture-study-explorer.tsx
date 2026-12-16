@@ -220,7 +220,7 @@ export function ScriptureStudyExplorer({
                       : `Chapter ${selectedVerse.chapter}`}
                   </p>
                   <h3 className="text-foreground mt-2 text-3xl font-semibold tracking-[-0.04em]">
-                    Verse {selectedVerse.verse}
+                    {selectedVerse.verse === 0 ? "Opening shanti" : `Verse ${selectedVerse.verse}`}
                   </h3>
                 </div>
                 <div className="flex items-center gap-2">
@@ -252,7 +252,7 @@ export function ScriptureStudyExplorer({
                         : "border-border/60 bg-background/75 text-muted-foreground hover:bg-secondary/50 hover:text-foreground border"
                     }`}
                   >
-                    {verse.verse}
+                    {verse.verse === 0 ? "Ś" : verse.verse}
                   </button>
                 ))}
               </div>

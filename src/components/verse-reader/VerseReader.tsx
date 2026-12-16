@@ -126,7 +126,10 @@ export default function VerseReader({ verse, onNext, onPrevious }: VerseReaderPr
         </Button>
         <div className="text-center">
           <p className="text-muted-foreground text-sm">
-            Chapter {normalizedVerse.chapter}, Verse {normalizedVerse.verse_num}
+            Chapter {normalizedVerse.chapter}
+            {normalizedVerse.verse_num === 0
+              ? ", opening shanti"
+              : `, Verse ${normalizedVerse.verse_num}`}
           </p>
           {normalizedVerse.pada && (
             <p className="text-muted-foreground text-xs">Pāda {normalizedVerse.pada}</p>

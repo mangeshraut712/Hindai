@@ -8,9 +8,11 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { CANONICAL_COUNTS } from "@/lib/data/canonical-counts";
+import { MAHAPURANAS } from "@/lib/data/scriptures";
+import { UPANISHADS } from "@/lib/data/upanishads";
 import { GranthalayHalls } from "@/components/granthalay/granthalay-halls";
 import { OfflineLibraryButton } from "@/components/offline-library-button";
-import { scriptureSections } from "@/lib/scripture-catalog";
+import { COVERAGE_LABEL, scriptureSections } from "@/lib/scripture-catalog";
 
 export default function ContentsPage() {
   return (
@@ -137,6 +139,11 @@ export default function ContentsPage() {
                           <p className="border-primary/20 text-muted-foreground border-l-2 pl-2 text-[11px] tracking-[0.28em] uppercase md:border-0 md:pl-0">
                             {item.category}
                           </p>
+                          {item.coverage ? (
+                            <p className="text-primary/80 mt-2 text-[11px] tracking-[0.18em] uppercase">
+                              {COVERAGE_LABEL[item.coverage]}
+                            </p>
+                          ) : null}
                         </div>
                         <div>
                           <p className="font-devanagari text-primary text-xl transition-transform duration-300 group-hover:scale-105">
@@ -174,6 +181,70 @@ export default function ContentsPage() {
                         </div>
                       </motion.article>
                     ))}
+                    {section.id === "upanishads" ? (
+                      <div className="border-border/60 border-t px-4 py-6 sm:px-6">
+                        <p className="text-muted-foreground text-[11px] tracking-[0.28em] uppercase">
+                          All 108 Muktika titles
+                        </p>
+                        <p className="text-muted-foreground mt-2 max-w-2xl text-sm leading-6">
+                          Each name has a catalog page with veda affiliation and traditional extent.
+                          That is not the original Upanishad. Tripadvibhuti and Mahanarayana are
+                          listed apart, so the grid has 109 cards.
+                        </p>
+                        <ul className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                          {UPANISHADS.map((entry) => (
+                            <li key={entry.id}>
+                              <Link
+                                href={entry.relatedHref ?? `/${entry.id}`}
+                                className="border-border/50 hover:border-primary/40 block rounded-xl border px-3 py-2"
+                              >
+                                <span className="font-devanagari text-primary block text-sm">
+                                  {entry.sanskrit}
+                                </span>
+                                <span className="text-foreground mt-0.5 block text-sm font-medium">
+                                  {entry.name}
+                                </span>
+                                <span className="text-muted-foreground block text-xs">
+                                  {entry.veda}
+                                </span>
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : null}
+                    {section.id === "puranas" ? (
+                      <div className="border-border/60 border-t px-4 py-6 sm:px-6">
+                        <p className="text-muted-foreground text-[11px] tracking-[0.28em] uppercase">
+                          Eighteen Mahapuranas
+                        </p>
+                        <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+                          {MAHAPURANAS.map((purana) => (
+                            <li key={purana.id}>
+                              <Link
+                                href={
+                                  purana.id === "bhagavata-purana"
+                                    ? "/srimad-bhagavatam"
+                                    : `/${purana.id}`
+                                }
+                                className="border-border/50 hover:border-primary/40 block rounded-xl border px-3 py-2"
+                              >
+                                <span className="font-devanagari text-primary block text-sm">
+                                  {purana.sanskrit}
+                                </span>
+                                <span className="mt-0.5 block text-sm font-medium">
+                                  {purana.name}
+                                </span>
+                                <span className="text-muted-foreground block text-xs">
+                                  {purana.deity} · traditional {purana.verses.toLocaleString()}{" "}
+                                  verses
+                                </span>
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : null}
                   </div>
                 </div>
               </motion.section>

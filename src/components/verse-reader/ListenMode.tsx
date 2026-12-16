@@ -253,7 +253,9 @@ export default function ListenMode({ scriptureId, chapter }: ListenModeProps) {
       {currentVerse && (
         <div className="theme-panel-soft mb-6 rounded-lg border-2 border-amber-300 p-6">
           <div className="mb-4 flex items-center justify-between">
-            <span className="text-foreground/80 font-bold">Verse {currentVerse.verse_num}</span>
+            <span className="text-foreground/80 font-bold">
+              {currentVerse.verse_num === 0 ? "Opening shanti" : `Verse ${currentVerse.verse_num}`}
+            </span>
             <span className="text-muted-foreground text-sm">
               {currentVerseIndex + 1} / {verses.length}
             </span>
@@ -307,7 +309,7 @@ export default function ListenMode({ scriptureId, chapter }: ListenModeProps) {
                     : "bg-muted hover:bg-muted"
               }`}
             >
-              {verse.verse_num}
+              {verse.verse_num === 0 ? "Ś" : verse.verse_num}
             </button>
           ))}
         </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   BookOpen,
@@ -84,6 +84,7 @@ const tools = [
 ];
 
 export function SanskritToolsStudio() {
+  const inputId = useId();
   const [activeTool, setActiveTool] = useState<ToolTab>("transliterate");
   const [input, setInput] = useState("");
   const [output, setOutput] = useState("");
@@ -260,14 +261,11 @@ export function SanskritToolsStudio() {
           <div className="space-y-6 p-6">
             {/* Input */}
             <div>
-              <label
-                htmlFor="sanskrit-tool-input"
-                className="text-foreground mb-2 block text-sm font-medium"
-              >
+              <label htmlFor={inputId} className="text-foreground mb-2 block text-sm font-medium">
                 Input
               </label>
               <textarea
-                id="sanskrit-tool-input"
+                id={inputId}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 rows={4}

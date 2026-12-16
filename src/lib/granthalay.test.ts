@@ -16,7 +16,7 @@ test("granthalay halls keep full books ahead of the name map", () => {
   );
   assert.deepEqual(
     full.map((shelf) => shelf.href),
-    ["/shivlilamrit", "/recite/durga-saptashati"]
+    ["/shivlilamrit", "/satyanarayan-puja", "/recite/durga-saptashati"]
   );
   for (const href of ["/harivijay", "/ramvijay", "/haripaat"]) {
     const shelf = GRANTHALAY_HALLS.flatMap((hall) => hall.shelves).find(

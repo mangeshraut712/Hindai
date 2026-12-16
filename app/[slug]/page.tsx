@@ -6,7 +6,8 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { getVersesByScripture, scriptures } from "@/lib/data/scriptures";
-import { getScriptureCatalogItem, scriptureCatalog } from "@/lib/scripture-catalog";
+import { getUpanishadById } from "@/lib/data/upanishads";
+import { COVERAGE_LABEL, getScriptureCatalogItem, scriptureCatalog } from "@/lib/scripture-catalog";
 
 function ScriptureStudyExplorerFallback() {
   return <div className="surface-panel min-h-[400px] animate-pulse rounded-2xl" />;
@@ -33,7 +34,10 @@ type PageProps = {
 };
 
 export function generateStaticParams() {
-  return scriptureCatalog.map((item) => ({ slug: item.slug }));
+  // The bookmark alias has its own page; exporting it here would overwrite that HTML.
+  return scriptureCatalog
+    .filter((item) => item.slug !== "devi-mahatmyam")
+    .map((item) => ({ slug: item.slug }));
 }
 
 export async function generateMetadata({ params }: PageProps) {
@@ -69,6 +73,7 @@ export default async function ScripturePage({ params }: PageProps) {
 
   const detailed = scriptures.find((scripture) => scripture.id === slug);
   const verses = getVersesByScripture(slug);
+  const upanishad = getUpanishadById(slug);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -120,12 +125,36 @@ export default async function ScripturePage({ params }: PageProps) {
                   </span>
                 ) : null}
                 <span className="eyebrow">{verses.length} original verses stored offline</span>
+                {item.coverage ? (
+                  <span className="eyebrow">{COVERAGE_LABEL[item.coverage]}</span>
+                ) : null}
+                {upanishad ? (
+                  <span className="eyebrow">
+                    {upanishad.veda} · {upanishad.kind}
+                  </span>
+                ) : null}
               </div>
-              <p className="text-muted-foreground mt-4 max-w-3xl text-sm leading-7">
-                Devanagari is the script. The source language here is {item.language ?? "Sanskrit"};
-                Marathi and Hindi meanings are separate translations and appear only where they are
-                actually stored. A catalog entry is not a complete book.
-              </p>
+              {upanishad ? (
+                <p className="text-muted-foreground mt-3 max-w-3xl text-sm leading-7">
+                  {upanishad.traditionalExtent}.{" "}
+                  {upanishad.relatedHref ? (
+                    <Link href={upanishad.relatedHref} className="text-primary underline">
+                      Open the stored recitation
+                    </Link>
+                  ) : verses.length > 0 ? (
+                    `${verses.length} sample ${verses.length === 1 ? "passage is" : "passages are"} stored below. The rest of this Upanishad is not.`
+                  ) : (
+                    "This page is a name-map entry. The original Upanishad is not stored."
+                  )}
+                </p>
+              ) : (
+                <p className="text-muted-foreground mt-4 max-w-3xl text-sm leading-7">
+                  Devanagari is the script. The source language here is{" "}
+                  {item.language ?? "Sanskrit"}; Marathi and Hindi meanings are separate
+                  translations and appear only where they are actually stored. A catalog entry is
+                  not a complete book.
+                </p>
+              )}
 
               {item.keyConcepts?.length ? (
                 <div className="mt-8">
@@ -190,10 +219,13 @@ export default async function ScripturePage({ params }: PageProps) {
               <div className="space-y-10">
                 <div className="max-w-3xl">
                   <span className="eyebrow">Verse study • श्लोक अध्ययन</span>
-                  <h2 className="section-title mt-6">Read the locally stored verses</h2>
+                  <h2 className="section-title mt-6">
+                    {item.coverage === "full" ? "Read the stored text" : "Read the stored sample"}
+                  </h2>
                   <p className="section-copy mt-5">
-                    This page has {verses.length} original-language verses stored in the offline
-                    export. The complete work may contain more; translation layers vary by verse.
+                    {item.coverage === "full"
+                      ? `All ${verses.length} numbered ${verses.length === 1 ? "verse is" : "verses are"} stored for offline reading.`
+                      : `${verses.length} ${verses.length === 1 ? "passage is" : "passages are"} stored here. The rest of ${item.name} is not in this offline export.`}
                   </p>
                 </div>
 
