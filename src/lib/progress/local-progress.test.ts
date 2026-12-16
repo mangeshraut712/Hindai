@@ -60,3 +60,20 @@ test("toLocalDateKey uses the local calendar day, not the UTC date", () => {
   assert.equal(toLocalDateKey(earlyMorning), expected);
   assert.equal(earlyMorning.toISOString().slice(0, 10), "2026-11-10");
 });
+
+test("counts a local day once and ignores invalid or future reviews", () => {
+  const now = new Date(2026, 2, 2, 10);
+  const dates = ["2026-03-01", "2026-03-02", "2026-03-02", "2026-03-03", "2026-02-28"];
+  assert.equal(getLocalStreak(dates, now), 3);
+  assert.equal(getLocalStreak(["2026-03-03"], now), 0);
+  assert.equal(getLocalStreak(["bad", "2026-03-01", "2026-02-31", "2026-02-28"], now), 2);
+  assert.equal(getLocalStreak(["2026-02-28", "2026-03-02"], now), 1);
+  assert.equal(dates.length, 5);
+});
+
+test("returns zero for an unusable study clock", () => {
+  for (const now of [null, "2026-03-01", new Date(NaN)]) {
+    // Exercise the runtime boundary used by untyped callers.
+    assert.equal(Reflect.apply(getLocalStreak, undefined, [["2026-03-01"], now]), 0);
+  }
+});

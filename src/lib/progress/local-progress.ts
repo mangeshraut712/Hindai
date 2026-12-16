@@ -122,37 +122,23 @@ export function localCalendarDaySpan(earlier: Date, later: Date): number {
 }
 
 export function getLocalStreak(reviewDates = loadStore().reviewDates, now = new Date()): number {
-  if (!reviewDates.length) {
+  if (!Array.isArray(reviewDates) || !(now instanceof Date) || !Number.isFinite(now.getTime())) {
     return 0;
   }
 
-  const dates = [...reviewDates].sort().reverse();
-  const newestKey = dates[0];
-  if (!newestKey) {
-    return 0;
-  }
-  const newest = new Date(`${newestKey}T00:00:00`);
-  if (Number.isNaN(newest.getTime())) {
-    return 0;
-  }
-
-  const today = new Date(now);
-  today.setHours(0, 0, 0, 0);
-  if (localCalendarDaySpan(newest, today) > 1) {
-    return 0;
-  }
-
-  const cursor = new Date(newest);
-
-  let streak = 0;
-  for (const value of dates) {
-    const expected = toLocalDateKey(cursor);
-    if (value !== expected) {
-      break;
-    }
-    streak += 1;
+  // Walk known calendar keys, so duplicates, invalid dates and future entries
+  // cannot hide an otherwise consecutive streak. Yesterday gets a grace day.
+  const dates = new Set(reviewDates);
+  const cursor = new Date(now);
+  cursor.setHours(12, 0, 0, 0);
+  if (!dates.has(toLocalDateKey(cursor))) {
     cursor.setDate(cursor.getDate() - 1);
   }
 
+  let streak = 0;
+  while (dates.delete(toLocalDateKey(cursor))) {
+    streak += 1;
+    cursor.setDate(cursor.getDate() - 1);
+  }
   return streak;
 }
