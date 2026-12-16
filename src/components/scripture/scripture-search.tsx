@@ -4,15 +4,16 @@ import { useState, useMemo } from "react";
 import { Search, Book, Languages } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { scriptureCatalog } from "@/lib/scripture-catalog";
-import { matchesScripture } from "@/lib/scripture/catalog-search";
+import { matchesScripture, normalizeSearch } from "@/lib/scripture/catalog-search";
 import Link from "next/link";
 
 export function ScriptureSearch() {
   const [query, setQuery] = useState("");
 
+  const term = normalizeSearch(query);
   const filteredScriptures = useMemo(() => {
-    return query.trim() ? scriptureCatalog.filter((item) => matchesScripture(item, query)) : [];
-  }, [query]);
+    return term ? scriptureCatalog.filter((item) => matchesScripture(item, term)) : [];
+  }, [term]);
 
   return (
     <div className="space-y-6">
@@ -39,7 +40,7 @@ export function ScriptureSearch() {
         />
       </div>
 
-      {query.trim() && (
+      {term && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <p role="status" className="text-muted-foreground text-sm">
@@ -105,7 +106,7 @@ export function ScriptureSearch() {
             ))}
           </div>
 
-          {filteredScriptures.length === 0 && query && (
+          {filteredScriptures.length === 0 && (
             <div className="py-12 text-center">
               <Search className="text-muted-foreground mx-auto mb-4 size-12" />
               <h3 className="mb-2 text-lg font-medium">No scriptures found</h3>

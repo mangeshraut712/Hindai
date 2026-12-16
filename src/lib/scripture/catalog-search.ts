@@ -1,17 +1,18 @@
-function normalize(text: string) {
+export function normalizeSearch(text: string) {
   return text
     .normalize("NFC")
     .toLowerCase()
-    .trim()
-    .replace(/[-\s]+/g, " ");
+    .replace(/[-\s]+/g, " ")
+    .trim();
 }
 
 export function matchesScripture(
   item: { name: string; sanskrit: string; description: string; keyConcepts?: string[] },
   query: string
 ) {
-  const term = normalize(query);
+  const term = normalizeSearch(query);
+  if (!term) return false;
   return [item.name, item.sanskrit, item.description, ...(item.keyConcepts ?? [])].some((value) =>
-    normalize(value).includes(term)
+    normalizeSearch(value).includes(term)
   );
 }

@@ -9,8 +9,10 @@ test("finds script titles, normalized English names and concepts offline", () =>
     description: "",
     keyConcepts: ["Yoga"],
   };
-  for (const query of ["  गीता ", "BHAGAVAD-gita", "Yoga", " "]) {
+  for (const query of ["  गीता ", "BHAGAVAD-gita", "Yoga", "Gita-", "-Bhagavad"]) {
     assert.ok(matchesScripture(item, query));
   }
-  assert.equal(matchesScripture(item, "Rigveda"), false);
+  for (const query of ["Rigveda", " - - ", " ", ""]) {
+    assert.equal(matchesScripture(item, query), false);
+  }
 });
