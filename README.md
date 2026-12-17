@@ -1,4 +1,6 @@
-# 🕉️ Hind AI - Ancient Wisdom Meets Modern AI {#top}
+<a id="top"></a>
+
+# Hind AI · Digital Gurukul
 
 <div align="center">
 
@@ -18,6 +20,10 @@
 [![GitHub Issues](https://img.shields.io/github/issues/mangeshraut712/Hindai?style=for-the-badge)](https://github.com/mangeshraut712/Hindai/issues)
 
 </div>
+
+Open the reading shelf and follow a citation back to its source. The static reading experience can run independently of the model worker.
+
+[Reading shelf](app/ReadingShelf.tsx) · [Engineering notes](docs/engineering.md) · [Worker code](workers) · [All guides](docs/README.md)
 
 ## Screenshots
 
