@@ -819,3 +819,5 @@ This project is licensed under the **Creative Commons Attribution 4.0 Internatio
 [⬆️ Back to Top](#top)
 
 </div>
+
+[Repository guide](REPOSITORY_GUIDE.md) · [Contributing](CONTRIBUTING.md) · [Agent instructions](AGENTS.md)

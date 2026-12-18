@@ -246,3 +246,7 @@ By contributing, you agree that your contributions will be licensed under the
 ---
 
 **धन्यवाद** — Thank you for helping make ancient wisdom accessible to the world. 🙏
+
+## Documentation map
+
+See [REPOSITORY_GUIDE.md](REPOSITORY_GUIDE.md) for project references and documentation maintenance rules.

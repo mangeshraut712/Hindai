@@ -30,3 +30,7 @@ npm run worker:dev         # wrangler dev for the Gemma worker
 3. **Escape user and scripture text in Vedic-accent rendering** (XSS fixes already landed; keep them).
 4. Keep rate limiting (Upstash) on the Worker path; do not expose an unmetered model endpoint.
 5. Run `react-doctor` (`npm run doctor`) after React changes; hydration warnings are regressions.
+
+## Repository documentation
+
+See [REPOSITORY_GUIDE.md](REPOSITORY_GUIDE.md) for the documentation map and shared maintenance rules. Keep the project-specific instructions above in force.
