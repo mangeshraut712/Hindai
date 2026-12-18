@@ -1,21 +1,13 @@
-# Security Policy
+# Security policy
 
-## Supported Versions
+## Reporting a security concern
 
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
+Use the project's published private reporting channel. If none is listed, use GitHub's **Report a vulnerability** option when available or contact a maintainer privately. Include the affected version, the relevant component, and the expected and observed behavior. Remove credentials and personal data before sharing any evidence.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
+## Security review guidelines
 
-## Reporting a Vulnerability
-
-Use this section to tell people how to report a vulnerability.
-
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+- Keep provider keys in the Worker and out of the static site.
+- Check that changes preserve access controls and keep each user's data isolated. For permission changes, look for tests covering both allowed and denied requests.
+- Check how new inputs reach file operations, queries, rendered output, and external services. Use the project's validation and safe handling patterns.
+- Keep credentials and personal data out of logs, examples, fixtures, and build artifacts. Review changes to dependencies and CI permissions for unnecessary access.
+- Use synthetic data for verification. If a finding involves sensitive information, describe the impact privately through the project's reporting process and omit confidential details from public comments.
