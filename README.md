@@ -8,7 +8,7 @@
 ![Next.js](https://img.shields.io/badge/Next.js-15.5.29-saffron?style=for-the-badge&logo=next.js)
 ![React](https://img.shields.io/badge/React-19.2.5-blue?style=for-the-badge&logo=react)
 ![OpenRouter](https://img.shields.io/badge/OpenRouter-Gemma%204-gold?style=for-the-badge&logo=openrouter)
-![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22-green?style=for-the-badge&logo=node.js)
+![Node.js](https://img.shields.io/badge/Node.js-24.15%2B-green?style=for-the-badge&logo=node.js)
 ![License](https://img.shields.io/badge/License-CC--BY--4.0-lightgrey?style=for-the-badge)
 
   <img src="public/logo.webp" alt="Hind AI Logo" width="150" />
@@ -61,7 +61,7 @@ How these were produced, and how to roll the same skill out to other repos: [doc
 - **🕉️ Shivlilamrit**: Numbered pothi reader with recitation support
 - **🔤 Sanskrit Tools**: Transliteration, sandhi, morphology, vibhakti, Vedic accents
 - **☁️ Static-first live site**: GitHub Pages serves scripture, tirtha, festivals, katha, Panchanga, and study UI. Gemma goes through `workers/hindai-gemma`.
-- **⚡ Modern Stack**: Next.js 15.5, React 19.2, TypeScript 5.9, Node.js >=22 (CI on 24)
+- **⚡ Modern Stack**: Next.js 15.5, React 19.2, TypeScript 5.9, Node.js 24.15+ within 24.x (CI on 24)
 - **🧱 Engineering**: Layered routes / UI / domain / Worker. See [docs/engineering.md](./docs/engineering.md).
 
 ## For Kaggle judges (Gemma 4 Developer Agent)
@@ -229,7 +229,7 @@ Hosting moved off paused Vercel onto **GitHub Pages + Cloudflare Worker** (2026)
 | **Next.js**    | 15.5.29 | React framework with App Router & RSC         |
 | **React**      | 19.2.5  | UI library with concurrent features & Actions |
 | **TypeScript** | 5.9.3   | Type-safe JavaScript development              |
-| **Node.js**    | >=22    | JavaScript runtime with ESM support           |
+| **Node.js**    | 24.15+ within 24.x    | JavaScript runtime with ESM support           |
 
 ### AI & Machine Learning
 
@@ -727,7 +727,7 @@ npm run security         # Security audit
 - ✅ Security: Audit available via `npm run security`
 - ✅ Performance: Dynamic imports, scoped motion, font loading, static asset caching
 - ✅ Accessibility: Reduced motion support, ARIA labels, keyboard navigation
-- ✅ Node.js: Compatible with >=22 (CI uses 24)
+- ✅ Node.js: Compatible with 24.15+ within 24.x (CI uses 24)
 
 ---
 
