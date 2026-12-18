@@ -224,12 +224,12 @@ Hosting moved off paused Vercel onto **GitHub Pages + Cloudflare Worker** (2026)
 
 ### Core Framework
 
-| Technology     | Version | Purpose                                       |
-| -------------- | ------- | --------------------------------------------- |
-| **Next.js**    | 15.5.29 | React framework with App Router & RSC         |
-| **React**      | 19.2.5  | UI library with concurrent features & Actions |
-| **TypeScript** | 5.9.3   | Type-safe JavaScript development              |
-| **Node.js**    | 24.15+ within 24.x    | JavaScript runtime with ESM support           |
+| Technology     | Version            | Purpose                                       |
+| -------------- | ------------------ | --------------------------------------------- |
+| **Next.js**    | 15.5.29            | React framework with App Router & RSC         |
+| **React**      | 19.2.5             | UI library with concurrent features & Actions |
+| **TypeScript** | 5.9.3              | Type-safe JavaScript development              |
+| **Node.js**    | 24.15+ within 24.x | JavaScript runtime with ESM support           |
 
 ### AI & Machine Learning
 
