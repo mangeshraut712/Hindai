@@ -176,3 +176,48 @@ test.describe("Sadhana history dashboard", () => {
     await expect(chants.locator("p").nth(1)).toHaveText("216");
   });
 });
+
+test.describe("Reading shelf keyboard navigation", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("#reading-shelf button[aria-label^='Save ']").first()).toBeEnabled();
+  });
+
+  test("both clear controls return focus to the reading shelf search", async ({ page }) => {
+    const shelf = page.locator("#reading-shelf");
+    const input = shelf.getByRole("textbox", { name: "Search reading shelf" });
+    for (const name of ["No matches · Clear search", "Clear shelf search"]) {
+      await input.fill("no-such-reading-12345");
+      await shelf.getByRole("button", { name, exact: true }).press("Enter");
+      await expect(input).toHaveValue("");
+      await expect(input).toBeFocused();
+    }
+  });
+
+  test("showing more titles puts the first new book in keyboard reach", async ({ page }) => {
+    const shelf = page.locator("#reading-shelf");
+    await shelf.getByRole("button", { name: "All titles" }).click();
+    const links = shelf.getByRole("link");
+    const count = await links.count();
+    await shelf.getByRole("button", { name: "Show more titles" }).press("Enter");
+    await expect(links.nth(count)).toBeFocused();
+  });
+
+  test("removing a saved title keeps keyboard users on the shelf", async ({ page }) => {
+    const shelf = page.locator("#reading-shelf");
+    const books = shelf.locator("li button");
+    await books.nth(0).press("Enter");
+    await books.nth(1).press("Enter");
+    const saved = shelf.getByRole("button", { name: /^Saved/ });
+    await saved.press("Enter");
+    await expect(books).toHaveCount(2);
+    await books.first().press("Space");
+    await expect(books).toHaveCount(1);
+    await expect(books.first()).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect(books).toHaveCount(0);
+    await expect(saved).toBeFocused();
+  });
+});

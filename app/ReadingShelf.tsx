@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Bookmark, BookOpen, Search, X } from "lucide-react";
@@ -201,8 +201,34 @@ export function ReadingShelf() {
   const [view, setView] = useState<ShelfView>("Featured");
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(pageSize);
+  const search = useRef<HTMLInputElement>(null);
+  const collection = useRef<HTMLUListElement>(null);
+  const savedFilter = useRef<HTMLButtonElement>(null);
   const term = normalizeSearch(query);
   const results = searchBooks(view, term, saved);
+
+  useEffect(() => {
+    // Only Show more increases the limit. Start at the first newly revealed title.
+    if (limit > pageSize) {
+      collection.current?.children[limit - pageSize]?.querySelector("a")?.focus();
+    }
+  }, [limit]);
+
+  function clearSearch() {
+    changeQuery("");
+    search.current?.focus();
+  }
+
+  function toggleBook(href: string) {
+    if (view === "Saved") {
+      const index = results.findIndex((book) => book.href === href);
+      const buttons = collection.current?.querySelectorAll("button");
+      const target = buttons?.[index + 1] ?? buttons?.[index - 1] ?? savedFilter.current;
+      target?.focus();
+    }
+    toggle(href);
+  }
+
   function changeQuery(value: string) {
     setQuery(value);
     setLimit(pageSize);
@@ -217,6 +243,7 @@ export function ReadingShelf() {
         <div className={styles.search}>
           <Search aria-hidden="true" size={19} />
           <input
+            ref={search}
             type="text"
             aria-label="Search reading shelf"
             value={query}
@@ -227,7 +254,7 @@ export function ReadingShelf() {
             }}
           />
           {query && (
-            <button type="button" aria-label="Clear shelf search" onClick={() => changeQuery("")}>
+            <button type="button" aria-label="Clear shelf search" onClick={clearSearch}>
               <X size={18} />
             </button>
           )}
@@ -238,6 +265,7 @@ export function ReadingShelf() {
           <button
             type="button"
             key={label}
+            ref={label === "Saved" ? savedFilter : undefined}
             aria-pressed={view === label}
             onClick={() => {
               setView(label);
@@ -255,19 +283,19 @@ export function ReadingShelf() {
         {summary(view, term, results.length, temporary)}
       </p>
       {results.length ? (
-        <ul className={styles.collection}>
+        <ul ref={collection} className={styles.collection}>
           {results.slice(0, limit).map((book) => (
             <BookCard
               key={book.href}
               book={book}
               ready={ready}
               saved={saved.has(book.href)}
-              toggle={toggle}
+              toggle={toggleBook}
             />
           ))}
         </ul>
       ) : term ? (
-        <button className={styles.more} type="button" onClick={() => changeQuery("")}>
+        <button className={styles.more} type="button" onClick={clearSearch}>
           No matches · Clear search
         </button>
       ) : null}
