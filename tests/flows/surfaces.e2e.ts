@@ -91,6 +91,8 @@ test("mobile navigation and theme remain usable on the library", async ({
   await expect(browser.locator("html")).toHaveAttribute("class", /dark/);
   await browser.reload();
   await expect(browser.locator("html")).toHaveAttribute("class", /dark/);
+  // Wait for a single heading after reload before making a strict text assertion.
+  await expect(browser.locator("main h1")).toHaveCount(1);
   await expect(browser.locator("main h1")).toHaveText("Hindusthan granthalay.");
   await app.screenshot("library-mobile-dark");
   await screen.getByRole("button", "Open navigation menu").tap();
