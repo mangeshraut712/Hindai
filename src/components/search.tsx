@@ -162,6 +162,7 @@ export function SearchDialog({
   // Keyboard shortcut to open search
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
       if ((e.metaKey || e.ctrlKey) && e.key === "k") {
         e.preventDefault();
         track("search_keyboard_shortcut");
@@ -197,7 +198,9 @@ export function SearchDialog({
               id="site-search"
               placeholder="Open Hanuman Chalisa, Shiv Puran, katha..."
               onKeyDown={(event) => {
-                if (event.key !== "Enter") return;
+                if (event.key !== "Enter" || event.defaultPrevented) return;
+                // Some input methods report 229 while confirming the final candidate.
+                if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
                 const found = retrieveSitePages(query);
                 if (found.shouldOpen && found.best) {
                   event.preventDefault();
