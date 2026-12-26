@@ -203,12 +203,19 @@ export function ReadingShelf() {
   const [limit, setLimit] = useState(pageSize);
   const search = useRef<HTMLInputElement>(null);
   const collection = useRef<HTMLUListElement>(null);
+  const showMore = useRef<HTMLButtonElement>(null);
   const savedFilter = useRef<HTMLButtonElement>(null);
   const pendingFocus = useRef<{ index: number; source?: Element } | null>(null);
   const beforeSync = useCallback(() => {
     const list = collection.current;
     const source = document.activeElement;
-    if (!list || !source || !list.contains(source)) return;
+    if (!list || !source) return;
+    if (source === showMore.current) {
+      // If Show more disappears, return to the bookmark immediately before it.
+      pendingFocus.current = { index: list.children.length - 1, source };
+      return;
+    }
+    if (!list.contains(source)) return;
     const index = Array.from(list.children).findIndex((item) => item.contains(source));
     if (index >= 0) pendingFocus.current = { index, source };
   }, []);
@@ -318,7 +325,12 @@ export function ReadingShelf() {
         </button>
       ) : null}
       {results.length > limit && (
-        <button className={styles.more} type="button" onClick={() => setLimit(limit + pageSize)}>
+        <button
+          ref={showMore}
+          className={styles.more}
+          type="button"
+          onClick={() => setLimit(limit + pageSize)}
+        >
           Show more titles
         </button>
       )}

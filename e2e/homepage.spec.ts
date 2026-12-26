@@ -228,6 +228,35 @@ test.describe("Reading shelf keyboard navigation", () => {
     await expect(books.last()).toBeFocused();
   });
 
+  test("another tab shrinking Saved restores focus only when Show more disappears", async ({
+    page,
+    context,
+  }) => {
+    const shelf = page.locator("#reading-shelf");
+    const books = shelf.locator("li button");
+    const more = shelf.getByRole("button", { name: "Show more titles" });
+    await shelf.getByRole("button", { name: "All titles" }).press("Enter");
+    const count = await books.count();
+    await more.press("Enter");
+    for (let i = 0; i < count + 2; i++) await books.nth(i).press("Space");
+    const saved = shelf.getByRole("button", { name: /^Saved/ });
+    await saved.press("Enter");
+    await more.focus();
+
+    const other = await context.newPage();
+    await other.goto("/", { waitUntil: "domcontentloaded" });
+    const remote = other.locator("#reading-shelf");
+    await remote.getByRole("button", { name: `Saved (${count + 2})` }).press("Enter");
+    const remove = remote.locator("li button").first();
+    await remove.press("Space");
+    await expect(saved).toHaveText(`Saved (${count + 1})`);
+    await expect(more).toBeFocused();
+
+    await remove.press("Space");
+    await expect(more).toHaveCount(0);
+    await expect(books.last()).toBeFocused();
+  });
+
   test("another tab removing a saved title restores only displaced focus", async ({
     page,
     context,
