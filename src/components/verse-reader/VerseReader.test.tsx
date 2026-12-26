@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { VerseWithLayers } from "@/lib/database/schema";
+import { toVerseWithLayers } from "@/lib/scripture/verse-adapter";
 import VerseReader from "./VerseReader";
 
 afterEach(() => {
@@ -107,4 +108,31 @@ test("a late play resolution does not revive ended audio", async () => {
     await Promise.resolve();
   });
   assert.equal(bodyText().includes("⏸ Pause"), false);
+});
+
+test("the word layer shows each supplied meaning once and explains missing entries", () => {
+  const sample = {
+    id: "example",
+    scriptureId: "fixture",
+    chapter: 1,
+    verse: 1,
+    sanskrit: "example",
+    transliteration: "example",
+    translation: { en: "fixture" },
+    keyTerms: [],
+  };
+  const word = { sanskrit: "sample", iast: "form", meaning: "first definition" };
+  const view = render(<VerseReader verse={{ ...sample, wordByWord: [word] }} />);
+  fireEvent.click(screen.getByRole("button", { name: "Word-by-word" }));
+  assert.equal(screen.getAllByText(word.meaning).length, 1);
+  view.rerender(<VerseReader verse={{ ...sample, verse: 2 }} />);
+  assert.ok(bodyText().includes("Word meanings are not available for this verse."));
+  assert.equal(screen.queryByText(word.meaning), null);
+  const entry = { word: "other", iast: "form", meaning: "alternate definition" };
+  view.rerender(<VerseReader verse={{ ...sample, wordByWord: [], padaArtha: [entry] }} />);
+  assert.equal(screen.getAllByText(entry.meaning).length, 1);
+  assert.equal(bodyText().includes("Word meanings are not available"), false);
+  view.rerender(<VerseReader verse={toVerseWithLayers({ ...sample, wordByWord: [word] })} />);
+  assert.equal(screen.getAllByText(word.meaning).length, 1);
+  assert.equal(screen.queryByText(entry.meaning), null);
 });
