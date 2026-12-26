@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Bookmark, BookOpen, Search, X } from "lucide-react";
@@ -88,7 +88,7 @@ const routes = new Set(library.map((book) => book.href));
 const key = "hind-ai-reading-shelf-v1";
 const pageSize = 8;
 
-function useShelf() {
+function useShelf(beforeSync: () => void) {
   const [saved, setSaved] = useState(() => new Set<string>());
   const [temporary, setTemporary] = useState(false);
   const [ready, setReady] = useState(false);
@@ -97,6 +97,7 @@ function useShelf() {
       if (event && event.key !== null && event.key !== key) return;
       try {
         const stored: unknown = JSON.parse(window.localStorage.getItem(key) ?? "[]");
+        if (event) beforeSync();
         setSaved(new Set(Array.isArray(stored) ? stored.filter((href) => routes.has(href)) : []));
         setTemporary(false);
       } catch {
@@ -107,7 +108,7 @@ function useShelf() {
     setReady(true);
     window.addEventListener("storage", load);
     return () => window.removeEventListener("storage", load);
-  }, []);
+  }, [beforeSync]);
 
   function toggle(href: string) {
     if (!ready) return;
@@ -197,14 +198,21 @@ function summary(view: ShelfView, term: string, total: number, temporary: boolea
 }
 
 export function ReadingShelf() {
-  const { saved, toggle, temporary, ready } = useShelf();
   const [view, setView] = useState<ShelfView>("Featured");
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(pageSize);
   const search = useRef<HTMLInputElement>(null);
   const collection = useRef<HTMLUListElement>(null);
   const savedFilter = useRef<HTMLButtonElement>(null);
-  const removedIndex = useRef<number | null>(null);
+  const pendingFocus = useRef<{ index: number; source?: Element } | null>(null);
+  const beforeSync = useCallback(() => {
+    const list = collection.current;
+    const source = document.activeElement;
+    if (!list || !source || !list.contains(source)) return;
+    const index = Array.from(list.children).findIndex((item) => item.contains(source));
+    if (index >= 0) pendingFocus.current = { index, source };
+  }, []);
+  const { saved, toggle, temporary, ready } = useShelf(beforeSync);
   const term = normalizeSearch(query);
   const results = searchBooks(view, term, saved);
 
@@ -221,18 +229,20 @@ export function ReadingShelf() {
   }
 
   useLayoutEffect(() => {
-    const index = removedIndex.current;
-    if (index === null) return;
-    removedIndex.current = null;
-    // The next title may only enter the visible page after the removal.
-    const buttons = collection.current?.querySelectorAll("button");
-    const target = buttons?.[index] ?? buttons?.[index - 1] ?? savedFilter.current;
+    const pending = pendingFocus.current;
+    pendingFocus.current = null;
+    if (!pending) return;
+    const { index, source } = pending;
+    // A storage update can move an existing title without displacing focus.
+    if (source && (source.isConnected || document.activeElement !== document.body)) return;
+    const controls = collection.current?.querySelectorAll(source?.matches("a") ? "a" : "button");
+    const target = controls?.[Math.min(index, controls.length - 1)] ?? savedFilter.current;
     target?.focus();
   }, [saved]);
 
   function toggleBook(href: string) {
     if (view === "Saved") {
-      removedIndex.current = results.findIndex((book) => book.href === href);
+      pendingFocus.current = { index: results.findIndex((book) => book.href === href) };
     }
     toggle(href);
   }

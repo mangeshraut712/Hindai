@@ -228,6 +228,39 @@ test.describe("Reading shelf keyboard navigation", () => {
     await expect(books.last()).toBeFocused();
   });
 
+  test("another tab removing a saved title restores only displaced focus", async ({
+    page,
+    context,
+  }) => {
+    const shelf = page.locator("#reading-shelf");
+    const books = shelf.locator("li button");
+    for (let i = 0; i < 3; i++) await books.nth(i).press("Enter");
+    await shelf.getByRole("button", { name: /^Saved/ }).press("Enter");
+    await expect(books).toHaveCount(3);
+
+    const other = await context.newPage();
+    await other.goto("/", { waitUntil: "domcontentloaded" });
+    const remote = other.locator("#reading-shelf");
+    await remote.getByRole("button", { name: "Saved (3)" }).press("Enter");
+    const remove = remote.locator("li button");
+    await expect(remove).toHaveCount(3);
+
+    const links = shelf.locator("li a");
+    await links.last().focus();
+    await remove.first().press("Space");
+    await expect(books).toHaveCount(2);
+    await expect(links.last()).toBeFocused();
+    await remove.last().press("Space");
+    await expect(books).toHaveCount(1);
+    await expect(links.first()).toBeFocused();
+
+    const search = shelf.getByRole("textbox");
+    await search.focus();
+    await remove.first().press("Space");
+    await expect(books).toHaveCount(0);
+    await expect(search).toBeFocused();
+  });
+
   test("removing a saved title keeps keyboard users on the shelf", async ({ page }) => {
     const shelf = page.locator("#reading-shelf");
     const books = shelf.locator("li button");
