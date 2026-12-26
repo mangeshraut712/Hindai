@@ -24,7 +24,13 @@ const normalizeVerse = (verse: VerseWithLayers | ScriptureVerse) => {
       pada: scriptureVerse.sukta, // Use sukta as pada for Vedas
       sanskrit: scriptureVerse.sanskrit,
       transliteration: scriptureVerse.transliteration,
-      wordByWord: scriptureVerse.wordByWord || scriptureVerse.padaArtha,
+      wordByWord: scriptureVerse.wordByWord?.length
+        ? scriptureVerse.wordByWord
+        : scriptureVerse.padaArtha?.map(({ word, iast, meaning }) => ({
+            sanskrit: word,
+            iast,
+            meaning,
+          })),
       anvaya: scriptureVerse.translation?.sa,
       translations: {
         mr: scriptureVerse.translation?.mr,
@@ -43,7 +49,11 @@ const normalizeVerse = (verse: VerseWithLayers | ScriptureVerse) => {
     pada: verseWithLayers.pada,
     sanskrit: verseWithLayers.text_devanagari,
     transliteration: verseWithLayers.text_iast,
-    wordByWord: verseWithLayers.word_analysis,
+    wordByWord: verseWithLayers.word_analysis?.map((entry) => ({
+      sanskrit: entry.word_devanagari,
+      iast: entry.word_iast,
+      meaning: entry.meaning_en,
+    })),
     anvaya: verseWithLayers.anvaya,
     translations: {
       mr: verseWithLayers.translations?.find((entry) => entry.lang === "mr")?.text,
@@ -210,24 +220,24 @@ export default function VerseReader({ verse, onNext, onPrevious }: VerseReaderPr
 
         {activeTab === "word-by-word" && (
           <div className="space-y-3">
-            {normalizedVerse.wordByWord?.map((word: any, index: number) => (
+            {!normalizedVerse.wordByWord?.length && (
+              <p className="text-muted-foreground" role="status">
+                Word meanings are not available for this verse.
+              </p>
+            )}
+            {normalizedVerse.wordByWord?.map((word, index) => (
               <div
                 key={index}
                 className="border-border/60 bg-background/75 hover:bg-background/90 flex items-center gap-4 rounded-lg border p-4 transition-colors"
               >
                 <span className="text-primary text-lg font-bold">{index + 1}.</span>
-                <div className="flex-1">
-                  <div className="flex items-center gap-4">
-                    <span className="font-devanagari text-xl">
-                      {word.sanskrit || word.word_devanagari || word.word}
-                    </span>
-                    <span className="text-muted-foreground">{word.iast || word.word_iast}</span>
+                <div className="min-w-0 flex-1 wrap-anywhere">
+                  <div className="flex flex-wrap items-center gap-x-4">
+                    <span className="font-devanagari text-xl">{word.sanskrit}</span>
+                    <span className="text-muted-foreground">{word.iast}</span>
                   </div>
-                  <div className="text-muted-foreground mt-1 text-sm">
-                    {word.meaning || word.meaning_en}
-                  </div>
+                  <div className="text-muted-foreground mt-1 text-sm">{word.meaning}</div>
                 </div>
-                <span className="text-primary font-medium">{word.meaning || word.meaning_en}</span>
               </div>
             ))}
           </div>
