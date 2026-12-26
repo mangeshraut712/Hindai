@@ -30,7 +30,7 @@ export const HAS_SERVER_API = process.env.NEXT_PUBLIC_HAS_SERVER_API !== "false"
 
 function normalizeApiPath(path: string): string {
   const pathname = path.split(/[?#]/, 1)[0] || "/";
-  return pathname.replace(/\/+$/, "") || "/";
+  return (pathname.startsWith("/") ? pathname : "/" + pathname).replace(/\/+$/, "") || "/";
 }
 
 export function isPublicGemmaWorkerRouteSupported(path: string): boolean {
