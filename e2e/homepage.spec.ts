@@ -205,6 +205,29 @@ test.describe("Reading shelf keyboard navigation", () => {
     await expect(links.nth(count)).toBeFocused();
   });
 
+  test("removing the last visible bookmark focuses the title revealed in its place", async ({
+    page,
+  }) => {
+    const shelf = page.locator("#reading-shelf");
+    await shelf.getByRole("button", { name: "All titles" }).click();
+    const books = shelf.locator("li button");
+    const count = await books.count();
+    await shelf.getByRole("button", { name: "Show more titles" }).press("Enter");
+    const nextTitle = await books.nth(count).getAttribute("aria-label");
+    for (let index = 0; index <= count; index++) {
+      await books.nth(index).press("Enter");
+    }
+
+    await shelf.getByRole("button", { name: /^Saved/ }).press("Enter");
+    await expect(books).toHaveCount(count);
+    await books.last().press("Space");
+    await expect(books.last()).toHaveAttribute("aria-label", nextTitle ?? "");
+    await expect(books.last()).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect(books).toHaveCount(count - 1);
+    await expect(books.last()).toBeFocused();
+  });
+
   test("removing a saved title keeps keyboard users on the shelf", async ({ page }) => {
     const shelf = page.locator("#reading-shelf");
     const books = shelf.locator("li button");

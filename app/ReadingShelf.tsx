@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Bookmark, BookOpen, Search, X } from "lucide-react";
@@ -204,6 +204,7 @@ export function ReadingShelf() {
   const search = useRef<HTMLInputElement>(null);
   const collection = useRef<HTMLUListElement>(null);
   const savedFilter = useRef<HTMLButtonElement>(null);
+  const removedIndex = useRef<number | null>(null);
   const term = normalizeSearch(query);
   const results = searchBooks(view, term, saved);
 
@@ -219,12 +220,19 @@ export function ReadingShelf() {
     search.current?.focus();
   }
 
+  useLayoutEffect(() => {
+    const index = removedIndex.current;
+    if (index === null) return;
+    removedIndex.current = null;
+    // The next title may only enter the visible page after the removal.
+    const buttons = collection.current?.querySelectorAll("button");
+    const target = buttons?.[index] ?? buttons?.[index - 1] ?? savedFilter.current;
+    target?.focus();
+  }, [saved]);
+
   function toggleBook(href: string) {
     if (view === "Saved") {
-      const index = results.findIndex((book) => book.href === href);
-      const buttons = collection.current?.querySelectorAll("button");
-      const target = buttons?.[index + 1] ?? buttons?.[index - 1] ?? savedFilter.current;
-      target?.focus();
+      removedIndex.current = results.findIndex((book) => book.href === href);
     }
     toggle(href);
   }
