@@ -176,3 +176,133 @@ test.describe("Sadhana history dashboard", () => {
     await expect(chants.locator("p").nth(1)).toHaveText("216");
   });
 });
+
+test.describe("Reading shelf keyboard navigation", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("#reading-shelf button[aria-label^='Save ']").first()).toBeEnabled();
+  });
+
+  test("both clear controls return focus to the reading shelf search", async ({ page }) => {
+    const shelf = page.locator("#reading-shelf");
+    const input = shelf.getByRole("textbox", { name: "Search reading shelf" });
+    for (const name of ["No matches · Clear search", "Clear shelf search"]) {
+      await input.fill("no-such-reading-12345");
+      await shelf.getByRole("button", { name, exact: true }).press("Enter");
+      await expect(input).toHaveValue("");
+      await expect(input).toBeFocused();
+    }
+  });
+
+  test("showing more titles puts the first new book in keyboard reach", async ({ page }) => {
+    const shelf = page.locator("#reading-shelf");
+    await shelf.getByRole("button", { name: "All titles" }).click();
+    const links = shelf.getByRole("link");
+    const count = await links.count();
+    await shelf.getByRole("button", { name: "Show more titles" }).press("Enter");
+    await expect(links.nth(count)).toBeFocused();
+  });
+
+  test("removing the last visible bookmark focuses the title revealed in its place", async ({
+    page,
+  }) => {
+    const shelf = page.locator("#reading-shelf");
+    await shelf.getByRole("button", { name: "All titles" }).click();
+    const books = shelf.locator("li button");
+    const count = await books.count();
+    await shelf.getByRole("button", { name: "Show more titles" }).press("Enter");
+    const nextTitle = await books.nth(count).getAttribute("aria-label");
+    for (let index = 0; index <= count; index++) {
+      await books.nth(index).press("Enter");
+    }
+
+    await shelf.getByRole("button", { name: /^Saved/ }).press("Enter");
+    await expect(books).toHaveCount(count);
+    await books.last().press("Space");
+    await expect(books.last()).toHaveAttribute("aria-label", nextTitle ?? "");
+    await expect(books.last()).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect(books).toHaveCount(count - 1);
+    await expect(books.last()).toBeFocused();
+  });
+
+  test("another tab shrinking Saved restores focus only when Show more disappears", async ({
+    page,
+    context,
+  }) => {
+    const shelf = page.locator("#reading-shelf");
+    const books = shelf.locator("li button");
+    const more = shelf.getByRole("button", { name: "Show more titles" });
+    await shelf.getByRole("button", { name: "All titles" }).press("Enter");
+    const count = await books.count();
+    await more.press("Enter");
+    for (let i = 0; i < count + 2; i++) await books.nth(i).press("Space");
+    const saved = shelf.getByRole("button", { name: /^Saved/ });
+    await saved.press("Enter");
+    await more.focus();
+
+    const other = await context.newPage();
+    await other.goto("/", { waitUntil: "domcontentloaded" });
+    const remote = other.locator("#reading-shelf");
+    await remote.getByRole("button", { name: `Saved (${count + 2})` }).press("Enter");
+    const remove = remote.locator("li button").first();
+    await remove.press("Space");
+    await expect(saved).toHaveText(`Saved (${count + 1})`);
+    await expect(more).toBeFocused();
+
+    await remove.press("Space");
+    await expect(more).toHaveCount(0);
+    await expect(books.last()).toBeFocused();
+  });
+
+  test("another tab removing a saved title restores only displaced focus", async ({
+    page,
+    context,
+  }) => {
+    const shelf = page.locator("#reading-shelf");
+    const books = shelf.locator("li button");
+    for (let i = 0; i < 3; i++) await books.nth(i).press("Enter");
+    await shelf.getByRole("button", { name: /^Saved/ }).press("Enter");
+    await expect(books).toHaveCount(3);
+
+    const other = await context.newPage();
+    await other.goto("/", { waitUntil: "domcontentloaded" });
+    const remote = other.locator("#reading-shelf");
+    await remote.getByRole("button", { name: "Saved (3)" }).press("Enter");
+    const remove = remote.locator("li button");
+    await expect(remove).toHaveCount(3);
+
+    const links = shelf.locator("li a");
+    await links.last().focus();
+    await remove.first().press("Space");
+    await expect(books).toHaveCount(2);
+    await expect(links.last()).toBeFocused();
+    await remove.last().press("Space");
+    await expect(books).toHaveCount(1);
+    await expect(links.first()).toBeFocused();
+
+    const search = shelf.getByRole("textbox");
+    await search.focus();
+    await remove.first().press("Space");
+    await expect(books).toHaveCount(0);
+    await expect(search).toBeFocused();
+  });
+
+  test("removing a saved title keeps keyboard users on the shelf", async ({ page }) => {
+    const shelf = page.locator("#reading-shelf");
+    const books = shelf.locator("li button");
+    await books.nth(0).press("Enter");
+    await books.nth(1).press("Enter");
+    const saved = shelf.getByRole("button", { name: /^Saved/ });
+    await saved.press("Enter");
+    await expect(books).toHaveCount(2);
+    await books.first().press("Space");
+    await expect(books).toHaveCount(1);
+    await expect(books.first()).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect(books).toHaveCount(0);
+    await expect(saved).toBeFocused();
+  });
+});

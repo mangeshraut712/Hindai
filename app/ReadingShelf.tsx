@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Bookmark, BookOpen, Search, X } from "lucide-react";
@@ -88,7 +88,7 @@ const routes = new Set(library.map((book) => book.href));
 const key = "hind-ai-reading-shelf-v1";
 const pageSize = 8;
 
-function useShelf() {
+function useShelf(beforeSync: () => void) {
   const [saved, setSaved] = useState(() => new Set<string>());
   const [temporary, setTemporary] = useState(false);
   const [ready, setReady] = useState(false);
@@ -97,6 +97,7 @@ function useShelf() {
       if (event && event.key !== null && event.key !== key) return;
       try {
         const stored: unknown = JSON.parse(window.localStorage.getItem(key) ?? "[]");
+        if (event) beforeSync();
         setSaved(new Set(Array.isArray(stored) ? stored.filter((href) => routes.has(href)) : []));
         setTemporary(false);
       } catch {
@@ -107,7 +108,7 @@ function useShelf() {
     setReady(true);
     window.addEventListener("storage", load);
     return () => window.removeEventListener("storage", load);
-  }, []);
+  }, [beforeSync]);
 
   function toggle(href: string) {
     if (!ready) return;
@@ -197,12 +198,62 @@ function summary(view: ShelfView, term: string, total: number, temporary: boolea
 }
 
 export function ReadingShelf() {
-  const { saved, toggle, temporary, ready } = useShelf();
   const [view, setView] = useState<ShelfView>("Featured");
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(pageSize);
+  const search = useRef<HTMLInputElement>(null);
+  const collection = useRef<HTMLUListElement>(null);
+  const showMore = useRef<HTMLButtonElement>(null);
+  const savedFilter = useRef<HTMLButtonElement>(null);
+  const pendingFocus = useRef<{ index: number; source?: Element } | null>(null);
+  const beforeSync = useCallback(() => {
+    const list = collection.current;
+    const source = document.activeElement;
+    if (!list || !source) return;
+    if (source === showMore.current) {
+      // If Show more disappears, return to the bookmark immediately before it.
+      pendingFocus.current = { index: list.children.length - 1, source };
+      return;
+    }
+    if (!list.contains(source)) return;
+    const index = Array.from(list.children).findIndex((item) => item.contains(source));
+    if (index >= 0) pendingFocus.current = { index, source };
+  }, []);
+  const { saved, toggle, temporary, ready } = useShelf(beforeSync);
   const term = normalizeSearch(query);
   const results = searchBooks(view, term, saved);
+
+  useEffect(() => {
+    // Only Show more increases the limit. Start at the first newly revealed title.
+    if (limit > pageSize) {
+      collection.current?.children[limit - pageSize]?.querySelector("a")?.focus();
+    }
+  }, [limit]);
+
+  function clearSearch() {
+    changeQuery("");
+    search.current?.focus();
+  }
+
+  useLayoutEffect(() => {
+    const pending = pendingFocus.current;
+    pendingFocus.current = null;
+    if (!pending) return;
+    const { index, source } = pending;
+    // A storage update can move an existing title without displacing focus.
+    if (source && (source.isConnected || document.activeElement !== document.body)) return;
+    const controls = collection.current?.querySelectorAll(source?.matches("a") ? "a" : "button");
+    const target = controls?.[Math.min(index, controls.length - 1)] ?? savedFilter.current;
+    target?.focus();
+  }, [saved]);
+
+  function toggleBook(href: string) {
+    if (view === "Saved") {
+      pendingFocus.current = { index: results.findIndex((book) => book.href === href) };
+    }
+    toggle(href);
+  }
+
   function changeQuery(value: string) {
     setQuery(value);
     setLimit(pageSize);
@@ -217,6 +268,7 @@ export function ReadingShelf() {
         <div className={styles.search}>
           <Search aria-hidden="true" size={19} />
           <input
+            ref={search}
             type="text"
             aria-label="Search reading shelf"
             value={query}
@@ -227,7 +279,7 @@ export function ReadingShelf() {
             }}
           />
           {query && (
-            <button type="button" aria-label="Clear shelf search" onClick={() => changeQuery("")}>
+            <button type="button" aria-label="Clear shelf search" onClick={clearSearch}>
               <X size={18} />
             </button>
           )}
@@ -238,6 +290,7 @@ export function ReadingShelf() {
           <button
             type="button"
             key={label}
+            ref={label === "Saved" ? savedFilter : undefined}
             aria-pressed={view === label}
             onClick={() => {
               setView(label);
@@ -255,24 +308,29 @@ export function ReadingShelf() {
         {summary(view, term, results.length, temporary)}
       </p>
       {results.length ? (
-        <ul className={styles.collection}>
+        <ul ref={collection} className={styles.collection}>
           {results.slice(0, limit).map((book) => (
             <BookCard
               key={book.href}
               book={book}
               ready={ready}
               saved={saved.has(book.href)}
-              toggle={toggle}
+              toggle={toggleBook}
             />
           ))}
         </ul>
       ) : term ? (
-        <button className={styles.more} type="button" onClick={() => changeQuery("")}>
+        <button className={styles.more} type="button" onClick={clearSearch}>
           No matches · Clear search
         </button>
       ) : null}
       {results.length > limit && (
-        <button className={styles.more} type="button" onClick={() => setLimit(limit + pageSize)}>
+        <button
+          ref={showMore}
+          className={styles.more}
+          type="button"
+          onClick={() => setLimit(limit + pageSize)}
+        >
           Show more titles
         </button>
       )}
