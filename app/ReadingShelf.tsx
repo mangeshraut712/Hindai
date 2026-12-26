@@ -147,6 +147,7 @@ function useShelf(beforeSync: () => void) {
       setTemporary(true);
     }
     setSaved(next);
+    return next;
   }
   return { saved, toggle, temporary, ready };
 }
@@ -273,10 +274,13 @@ export function ReadingShelf() {
   }, [saved]);
 
   function toggleBook(href: string) {
-    if (view === "Saved") {
-      pendingFocus.current = { index: results.findIndex((book) => book.href === href) };
+    const next = toggle(href);
+    if (view === "Saved" && next) {
+      // Earlier titles may have changed in another tab. Find the removed
+      // title's position in the reconciled shelf, using the same search order.
+      const beforeRemoval = searchBooks(view, term, new Set(next).add(href));
+      pendingFocus.current = { index: beforeRemoval.findIndex((book) => book.href === href) };
     }
-    toggle(href);
   }
 
   function changeQuery(value: string) {

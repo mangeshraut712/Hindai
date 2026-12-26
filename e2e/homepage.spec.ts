@@ -365,3 +365,30 @@ test("temporary shelf choices survive another tab's save and a later successful 
   await page.reload();
   await expect(page.locator("#reading-shelf li button[aria-pressed=true]")).toHaveCount(3);
 });
+
+test("removing a bookmark after an unseen change focuses the next title", async ({
+  context,
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.addEventListener("storage", (event) => event.stopImmediatePropagation(), true);
+  });
+  await page.goto("/");
+  const shelf = page.locator("#reading-shelf");
+  const books = shelf.locator("li button");
+  await expect(books.first()).toBeEnabled();
+  for (let i = 0; i < 4; i++) await books.nth(i).press("Enter");
+  await shelf.getByRole("button", { name: "Saved (4)" }).press("Enter");
+  const next = await books.nth(2).getAttribute("aria-label");
+
+  const other = await context.newPage();
+  await other.goto("/");
+  const remote = other.locator("#reading-shelf");
+  await remote.getByRole("button", { name: "Saved (4)" }).press("Enter");
+  await remote.locator("li button").first().press("Enter");
+  await expect(books).toHaveCount(4);
+  await books.nth(1).press("Enter");
+  await expect(books).toHaveCount(2);
+  await expect(books.first()).toHaveAttribute("aria-label", next!);
+  await expect(books.first()).toBeFocused();
+});
