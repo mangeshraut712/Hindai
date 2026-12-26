@@ -77,7 +77,11 @@ test("mobile navigation and theme remain usable on the library", async ({
 }) => {
   await browser.setViewport({ width: 375, height: 812 });
   await app.open("/contents");
-  await expect(browser.locator("main h1")).toHaveText("Hindusthan granthalay.");
+  // A streamed copy of the library can remain hidden briefly during hydration.
+  const libraryHeading = screen
+    .getByRole("main")
+    .getByRole("heading", "Hindusthan granthalay.", { level: 1, exact: true });
+  await expect(libraryHeading).toBeVisible();
   expect(
     await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
   ).toBe(true);
@@ -91,7 +95,7 @@ test("mobile navigation and theme remain usable on the library", async ({
   await expect(browser.locator("html")).toHaveAttribute("class", /dark/);
   await browser.reload();
   await expect(browser.locator("html")).toHaveAttribute("class", /dark/);
-  await expect(browser.locator("main h1")).toHaveText("Hindusthan granthalay.");
+  await expect(libraryHeading).toBeVisible();
   await app.screenshot("library-mobile-dark");
   await screen.getByRole("button", "Open navigation menu").tap();
   await expect(screen.getByRole("dialog")).toBeVisible();
