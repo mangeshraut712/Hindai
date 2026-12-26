@@ -88,18 +88,38 @@ const routes = new Set(library.map((book) => book.href));
 const key = "hind-ai-reading-shelf-v1";
 const pageSize = 8;
 
+function readShelf(changes: Map<string, boolean>) {
+  const raw = window.localStorage.getItem(key);
+  let stored: unknown;
+  try {
+    stored = JSON.parse(raw ?? "[]");
+  } catch {
+    stored = [];
+  }
+  const titles = new Set<string>(
+    Array.isArray(stored) ? stored.filter((href) => routes.has(href)) : []
+  );
+  for (const [href, save] of changes) {
+    if (save) titles.add(href);
+    else titles.delete(href);
+  }
+  return titles;
+}
+
 function useShelf(beforeSync: () => void) {
   const [saved, setSaved] = useState(() => new Set<string>());
   const [temporary, setTemporary] = useState(false);
+  // Only edits that have not yet reached storage override changes from another tab.
+  const pending = useRef(new Map<string, boolean>());
   const [ready, setReady] = useState(false);
   useEffect(() => {
     function load(event?: StorageEvent) {
       if (event && event.key !== null && event.key !== key) return;
       try {
-        const stored: unknown = JSON.parse(window.localStorage.getItem(key) ?? "[]");
+        const next = readShelf(pending.current);
         if (event) beforeSync();
-        setSaved(new Set(Array.isArray(stored) ? stored.filter((href) => routes.has(href)) : []));
-        setTemporary(false);
+        setSaved(next);
+        setTemporary(pending.current.size > 0);
       } catch {
         setTemporary(true);
       }
@@ -112,16 +132,22 @@ function useShelf(beforeSync: () => void) {
 
   function toggle(href: string) {
     if (!ready) return;
-    const next = new Set(saved);
-    if (next.has(href)) next.delete(href);
-    else next.add(href);
-    setSaved(next);
+    // Apply the action shown on screen, even if another tab already took it.
+    const save = !saved.has(href);
+    pending.current.set(href, save);
+    let next = new Set(saved);
+    if (save) next.add(href);
+    else next.delete(href);
     try {
+      next = readShelf(pending.current);
       window.localStorage.setItem(key, JSON.stringify([...next]));
+      pending.current.clear();
       setTemporary(false);
     } catch {
       setTemporary(true);
     }
+    setSaved(next);
+    return next;
   }
   return { saved, toggle, temporary, ready };
 }
@@ -248,10 +274,13 @@ export function ReadingShelf() {
   }, [saved]);
 
   function toggleBook(href: string) {
-    if (view === "Saved") {
-      pendingFocus.current = { index: results.findIndex((book) => book.href === href) };
+    const next = toggle(href);
+    if (view === "Saved" && next) {
+      // Earlier titles may have changed in another tab. Find the removed
+      // title's position in the reconciled shelf, using the same search order.
+      const beforeRemoval = searchBooks(view, term, new Set(next).add(href));
+      pendingFocus.current = { index: beforeRemoval.findIndex((book) => book.href === href) };
     }
-    toggle(href);
   }
 
   function changeQuery(value: string) {
