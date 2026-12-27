@@ -139,7 +139,10 @@ export function MantraCounter() {
       const sessions = readHistory();
       setHistory(sessions);
       // The history write may have succeeded even if resetting the counter failed.
-      if (sessions.some((session) => session.id === draftId.current)) setCount(0);
+      if (sessions.some((session) => session.id === draftId.current)) {
+        draftId.current = null;
+        setCount(0);
+      }
     } catch {
       setHistoryError("Could not load saved sessions. Check browser storage before saving.");
     }
@@ -179,16 +182,24 @@ export function MantraCounter() {
       counterReady.current = true;
       return;
     }
+    // A reset ends the local draft even when its storage write is rejected.
+    if (count === 0) draftId.current = null;
     try {
-      draftId.current =
-        count > 0 ? (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`) : null;
       // Preserve unread progress and changes made in another tab.
       if (window.localStorage.getItem(STORAGE_KEY) !== lastCounter.current) {
         setCounterError(true);
         return;
       }
-      const next = JSON.stringify({ selectedMantraId, goal, count, draftId: draftId.current });
+      // Only a successfully stored count change creates a new revision. Goal and
+      // mantra edits still describe the same chants in other tabs.
+      const previousCount = lastCounter.current ? JSON.parse(lastCounter.current).count : 0;
+      const nextId =
+        count > 0 && (count !== previousCount || !draftId.current)
+          ? (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`)
+          : draftId.current;
+      const next = JSON.stringify({ selectedMantraId, goal, count, draftId: nextId });
       window.localStorage.setItem(STORAGE_KEY, next);
+      draftId.current = nextId;
       lastCounter.current = next;
       setCounterError(false);
     } catch {
@@ -250,7 +261,18 @@ export function MantraCounter() {
     try {
       // Another tab may have saved or cleared history since this counter mounted.
       const sessions = readHistory();
-      if (draftId.current && sessions.some((session) => session.id === entry.id)) {
+      const completed = draftId.current && sessions.find((session) => session.id === entry.id);
+      if (completed) {
+        if (completed.count !== count) {
+          setHistoryError(
+            "Session not saved. A different count was already saved. Review your recent sessions before resetting."
+          );
+          setHistory(sessions);
+          return;
+        }
+        // Follow a completed reset, but never adopt an unrelated active counter.
+        const stored = window.localStorage.getItem(STORAGE_KEY);
+        if (stored && JSON.parse(stored)?.count === 0) lastCounter.current = stored;
         setHistory(sessions);
         setHistoryError("");
         setCount(0);

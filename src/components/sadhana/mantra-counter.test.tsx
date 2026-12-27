@@ -205,3 +205,39 @@ test("two tabs saving the same persisted draft create one history entry", () => 
   fireEvent.click(buttons[1]);
   assert.equal(JSON.parse(window.localStorage.getItem(historyKey) ?? "[]").length, 1);
 });
+
+test("a failed count write and reset cannot replay the last persisted draft", (t) => {
+  const save = startSession();
+  const store = window.localStorage;
+  const write = store.setItem.bind(store);
+  const mock = t.mock.method(window.Storage.prototype, "setItem", (key: string, value: string) => {
+    if (key === counterKey) throw new Error("full");
+    write(key, value);
+  });
+  fireEvent.click(screen.getByRole("button", { name: /Add one chant/i }));
+  fireEvent.click(save);
+  mock.mock.restore();
+  assert.equal(JSON.parse(store.getItem(historyKey) ?? "[]")[0].count, 2);
+  cleanup();
+  render(<MantraCounter />);
+  assert.equal(screen.getByTestId("sadhana-count").textContent, "0");
+});
+
+test("changing a goal does not turn a shared count into a second session", () => {
+  const save = startSession();
+  render(<MantraCounter />);
+  fireEvent.click(screen.getAllByRole("button", { name: "54" })[1]);
+  fireEvent.click(save);
+  fireEvent.click(screen.getAllByRole("button", { name: /Save session/i })[1]);
+  assert.equal(JSON.parse(window.localStorage.getItem(historyKey) ?? "[]").length, 1);
+});
+
+test("a tab recognizing a completed draft can persist its next chant", () => {
+  const save = startSession();
+  render(<MantraCounter />);
+  fireEvent.click(save);
+  fireEvent.click(screen.getAllByRole("button", { name: /Save session/i })[1]);
+  fireEvent.click(screen.getAllByRole("button", { name: /Add one chant/i })[1]);
+  assert.equal(JSON.parse(window.localStorage.getItem(counterKey) ?? "{}").count, 1);
+  assert.equal(screen.queryByRole("alert"), null);
+});
