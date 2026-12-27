@@ -19,7 +19,13 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, updateLanguage] = useState<Language>("Marathi");
 
   useEffect(() => {
-    const saved = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    let saved: string | null;
+    try {
+      saved = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    } catch {
+      // Keep the initial language if the browser blocks preference storage.
+      return;
+    }
     if (saved && SUPPORTED_LANGUAGES.includes(saved as Language)) {
       updateLanguage(saved as Language);
     }
@@ -27,7 +33,11 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   const setLanguage = (lang: Language) => {
     updateLanguage(lang);
-    window.localStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
+    try {
+      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
+    } catch {
+      // The selection still applies in this tab. Retry storage on the next choice.
+    }
   };
 
   return (

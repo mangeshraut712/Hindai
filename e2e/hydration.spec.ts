@@ -38,3 +38,37 @@ for (const route of routes) {
     expect(hydrationErrors, hydrationErrors.join("\n\n")).toEqual([]);
   });
 }
+
+for (const operation of ["getItem", "setItem"] as const) {
+  test(`language selection survives a blocked ${operation} and can save again`, async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript((method) => {
+      if (sessionStorage.getItem("storage-tested")) return;
+      sessionStorage.setItem("storage-tested", "1");
+      const original = Storage.prototype[method];
+      const blocked = new Proxy(original, {
+        apply(target, storage, args) {
+          if (storage === localStorage && args[0] === "hindai-language") {
+            Reflect.set(Storage.prototype, method, original);
+            throw new DOMException("Language storage blocked", "SecurityError");
+          }
+          return Reflect.apply(target, storage, args);
+        },
+      });
+      Reflect.set(Storage.prototype, method, blocked);
+    }, operation);
+    await page.goto("/guide");
+    const header = page.locator("header").first();
+    await header.getByRole("button", { name: "Marathi", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Hindi", exact: true }).click({ timeout: 5000 });
+    await header.getByRole("button", { name: "Hindi", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Tamil", exact: true }).click();
+    await page.reload();
+    await expect(header.getByRole("button", { name: "Tamil", exact: true })).toBeVisible();
+    expect(errors.filter((message) => message.includes("Language storage blocked"))).toEqual([]);
+  });
+}
