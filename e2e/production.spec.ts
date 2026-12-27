@@ -231,3 +231,52 @@ test.describe("Production Site - Accessibility", () => {
     expect(imageCount).toBe(0);
   });
 });
+
+test("offline library startup recovers if the reader fails to activate", async ({
+  page,
+  baseURL,
+}) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    const workers = Object.assign(new EventTarget(), {
+      getRegistrations: async () => [],
+      getRegistration: async () => undefined,
+      register: async () => ({ active: null }),
+      ready: new Promise((resolve) => {
+        window.addEventListener("activate-reader", () =>
+          resolve({
+            scope: new URL("../", location.href).href,
+            active: {
+              postMessage: () => {
+                document.body.dataset.saves = String(Number(document.body.dataset.saves ?? 0) + 1);
+              },
+            },
+          })
+        );
+      }),
+    });
+    Object.defineProperty(navigator, "serviceWorker", { value: workers });
+  });
+  const site = new URL(baseURL!);
+  await page.route("**/*", (route) =>
+    new URL(route.request().url()).origin === site.origin ? route.continue() : route.abort()
+  );
+  await page.goto("./contents/", { waitUntil: "domcontentloaded" });
+  const save = page.getByRole("button", { name: "Save full library offline" });
+  if (site.pathname === "/") {
+    // The dev server deliberately does not register an offline reader.
+    await expect(save).toBeDisabled();
+    await expect(
+      page.getByText("Offline download is available on the published site.")
+    ).toBeVisible();
+    return;
+  }
+  await expect(save).toBeEnabled();
+  await save.press("Enter");
+  await expect(page.getByText("Preparing the library…")).toBeVisible();
+  await page.clock.fastForward(30000);
+  await expect(page.getByText(/offline reader could not start/i)).toBeVisible();
+  await page.getByRole("button", { name: "Save again" }).click();
+  await page.evaluate(() => window.dispatchEvent(new Event("activate-reader")));
+  await expect(page.locator("body")).toHaveAttribute("data-saves", "1");
+});
