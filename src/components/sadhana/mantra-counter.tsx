@@ -72,17 +72,25 @@ const mantraPresets: MantraPreset[] = [
 
 const goals = [27, 54, 108, 216, 1008];
 
-function readJson<T>(key: string, fallback: T): T {
-  if (typeof window === "undefined") {
-    return fallback;
-  }
-
-  try {
-    const stored = window.localStorage.getItem(key);
-    return stored ? (JSON.parse(stored) as T) : fallback;
-  } catch {
-    return fallback;
-  }
+function readHistory(): SessionEntry[] {
+  const stored = window.localStorage.getItem(HISTORY_KEY);
+  if (stored === null) return [];
+  const entries: unknown = JSON.parse(stored);
+  if (
+    !Array.isArray(entries) ||
+    !entries.every(
+      (entry) =>
+        typeof entry?.id === "string" &&
+        typeof entry.mantraId === "string" &&
+        typeof entry.mantraName === "string" &&
+        Number.isSafeInteger(entry.count) &&
+        Number.isSafeInteger(entry.goal) &&
+        typeof entry.completedAt === "string" &&
+        Number.isFinite(Date.parse(entry.completedAt))
+    )
+  )
+    throw new Error("Unreadable practice history");
+  return entries;
 }
 
 export function MantraCounter() {
@@ -90,6 +98,10 @@ export function MantraCounter() {
   const [goal, setGoal] = useState(108);
   const [count, setCount] = useState(0);
   const [history, setHistory] = useState<SessionEntry[]>([]);
+  const [historyError, setHistoryError] = useState("");
+  const [counterError, setCounterError] = useState(false);
+  const draftId = useRef<string | null>(null);
+  const lastCounter = useRef<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
   const selectedMantra = useMemo(
@@ -102,15 +114,35 @@ export function MantraCounter() {
   const malaRounds = Math.floor(count / 108);
 
   useEffect(() => {
-    const savedCounter = readJson(STORAGE_KEY, {
-      selectedMantraId: mantraPresets[0].id,
-      goal: 108,
-      count: 0,
-    });
-    setSelectedMantraId(savedCounter.selectedMantraId);
-    setGoal(savedCounter.goal);
-    setCount(savedCounter.count);
-    setHistory(readJson<SessionEntry[]>(HISTORY_KEY, []));
+    try {
+      const stored = window.localStorage.getItem(STORAGE_KEY);
+      if (stored !== null) {
+        const saved = JSON.parse(stored);
+        if (
+          !mantraPresets.some((mantra) => mantra.id === saved?.selectedMantraId) ||
+          !goals.includes(saved.goal) ||
+          !Number.isSafeInteger(saved.count) ||
+          saved.count < 0
+        ) {
+          throw new Error("Unreadable counter");
+        }
+        setSelectedMantraId(saved.selectedMantraId);
+        setGoal(saved.goal);
+        draftId.current = typeof saved.draftId === "string" ? saved.draftId : null;
+        setCount(saved.count);
+        lastCounter.current = stored;
+      }
+    } catch {
+      setCounterError(true);
+    }
+    try {
+      const sessions = readHistory();
+      setHistory(sessions);
+      // The history write may have succeeded even if resetting the counter failed.
+      if (sessions.some((session) => session.id === draftId.current)) setCount(0);
+    } catch {
+      setHistoryError("Could not load saved sessions. Check browser storage before saving.");
+    }
     setHydrated(true);
   }, []);
 
@@ -139,28 +171,30 @@ export function MantraCounter() {
     };
   }, []);
 
+  // Hydrating this tab should never write defaults back to browser storage.
+  const counterReady = useRef(false);
   useEffect(() => {
-    if (!hydrated) {
+    if (!hydrated) return;
+    if (!counterReady.current) {
+      counterReady.current = true;
       return;
     }
-
-    window.localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        selectedMantraId,
-        goal,
-        count,
-      })
-    );
+    try {
+      draftId.current =
+        count > 0 ? (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`) : null;
+      // Preserve unread progress and changes made in another tab.
+      if (window.localStorage.getItem(STORAGE_KEY) !== lastCounter.current) {
+        setCounterError(true);
+        return;
+      }
+      const next = JSON.stringify({ selectedMantraId, goal, count, draftId: draftId.current });
+      window.localStorage.setItem(STORAGE_KEY, next);
+      lastCounter.current = next;
+      setCounterError(false);
+    } catch {
+      setCounterError(true);
+    }
   }, [count, goal, hydrated, selectedMantraId]);
-
-  useEffect(() => {
-    if (!hydrated) {
-      return;
-    }
-
-    window.localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
-  }, [history, hydrated]);
 
   const increment = () => {
     const nextCount = count + 1;
@@ -205,7 +239,7 @@ export function MantraCounter() {
     }
 
     const entry: SessionEntry = {
-      id: `${Date.now()}`,
+      id: draftId.current ?? `${Date.now()}`,
       mantraId: selectedMantra.id,
       mantraName: selectedMantra.name,
       count,
@@ -213,7 +247,25 @@ export function MantraCounter() {
       completedAt: new Date().toISOString(),
     };
 
-    setHistory((current) => [entry, ...current].slice(0, 8));
+    try {
+      // Another tab may have saved or cleared history since this counter mounted.
+      const sessions = readHistory();
+      if (draftId.current && sessions.some((session) => session.id === entry.id)) {
+        setHistory(sessions);
+        setHistoryError("");
+        setCount(0);
+        return;
+      }
+      const updated = [entry, ...sessions].slice(0, 8);
+      window.localStorage.setItem(HISTORY_KEY, JSON.stringify(updated));
+      setHistory(updated);
+      setHistoryError("");
+    } catch {
+      setHistoryError(
+        "Session not saved. Your count is still here. Check browser storage and try Save session again."
+      );
+      return;
+    }
     setCount(0);
     trackEvent("sadhana_session_completed", {
       mantra_id: selectedMantra.id,
@@ -330,6 +382,16 @@ export function MantraCounter() {
               Save session
             </Button>
           </div>
+          {(counterError || historyError) && (
+            <div role="alert" className="text-destructive text-sm">
+              {counterError && (
+                <p>
+                  The counter could not sync with browser storage. Reloading may change your count.
+                </p>
+              )}
+              {historyError && <p>{historyError}</p>}
+            </div>
+          )}
         </CardContent>
       </Card>
 
