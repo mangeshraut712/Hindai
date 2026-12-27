@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Sparkles, Play, Check, Copy, AlertCircle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -98,7 +98,7 @@ export function SadhanaGenerator() {
 
   const [isLoading, setIsLoading] = useState(false);
   const [routine, setRoutine] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [routineDeity, setRoutineDeity] = useState(deities[0]);
   const [error, setError] = useState<string | null>(null);
 
   const currentDeity = deities.find((d) => d.id === selectedDeity) || deities[0];
@@ -110,6 +110,7 @@ export function SadhanaGenerator() {
     setIsLoading(true);
     setError(null);
     setRoutine("");
+    setRoutineDeity(currentDeity);
 
     const deityName = deities.find((d) => d.id === selectedDeity)?.name || selectedDeity;
     const langLabel = languages.find((l) => l.code === selectedLang)?.label || selectedLang;
@@ -153,12 +154,16 @@ Provide the response in a beautiful, readable format. Do not add metadata or con
         );
       }
 
+      let textBuffer = "";
       if (response.body) {
-        let textBuffer = "";
         for await (const content of readSseContent(response.body)) {
           textBuffer += content;
           setRoutine(textBuffer);
         }
+      }
+      if (!textBuffer.trim()) {
+        setRoutine("");
+        setError("No routine was returned. Please try again.");
       }
     } catch (err: unknown) {
       console.error(err);
@@ -168,20 +173,9 @@ Provide the response in a beautiful, readable format. Do not add metadata or con
     }
   };
 
-  const handleCopy = async () => {
-    if (!routine) return;
-    try {
-      await navigator.clipboard.writeText(routine);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      console.error("Failed to copy text: ", err);
-    }
-  };
-
   const handleImportMantra = () => {
     const event = new CustomEvent("set-active-mantra", {
-      detail: { mantraId: currentDeity.mantraId },
+      detail: { mantraId: routineDeity.mantraId },
     });
     window.dispatchEvent(event);
 
@@ -328,7 +322,10 @@ Provide the response in a beautiful, readable format. Do not add metadata or con
 
         {/* Error State */}
         {error && (
-          <div className="border-destructive/20 bg-destructive/5 mt-6 flex items-start gap-3 rounded-2xl border p-4">
+          <div
+            role="alert"
+            className="border-destructive/20 bg-destructive/5 mt-6 flex items-start gap-3 rounded-2xl border p-4"
+          >
             <AlertCircle className="text-destructive mt-0.5 size-5 shrink-0" />
             <div className="text-destructive text-sm font-medium">
               <p className="font-semibold">Generation Failed</p>
@@ -340,34 +337,12 @@ Provide the response in a beautiful, readable format. Do not add metadata or con
         {/* Generated Content Output */}
         {routine && (
           <div className="group border-border/80 bg-background/60 relative mt-8 rounded-3xl border p-6 shadow-inner">
-            <div className="absolute top-4 right-4 flex gap-2 opacity-100 transition-opacity group-hover:opacity-100 sm:opacity-0">
-              <Button
-                variant="outline"
-                size="sm"
-                className="bg-background h-8 rounded-xl"
-                onClick={handleCopy}
-              >
-                {copied ? (
-                  <Check className="size-3.5 text-green-500" />
-                ) : (
-                  <Copy className="size-3.5" />
-                )}
-                <span className="ml-1 text-xs">{copied ? "Copied" : "Copy"}</span>
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="border-primary/20 bg-background text-primary hover:bg-primary/5 h-8 rounded-xl"
-                onClick={handleImportMantra}
-              >
-                <Sparkles className="size-3.5" />
-                <span className="ml-1 text-xs">Use Mantra</span>
-              </Button>
-            </div>
-
+            {!isLoading && !error && (
+              <RoutineActions routine={routine} onImport={handleImportMantra} />
+            )}
             <div className="prose prose-sm dark:prose-invert text-foreground/90 max-w-none space-y-4">
               <h3 className="border-border/60 text-primary mb-4 border-b pb-2 font-serif text-xl">
-                Your Guided {currentDeity.name} Sadhana
+                Your Guided {routineDeity.name} Sadhana
               </h3>
 
               {/* Parse routine segments dynamically for basic visual styling */}
@@ -401,5 +376,56 @@ Provide the response in a beautiful, readable format. Do not add metadata or con
         )}
       </CardContent>
     </Card>
+  );
+}
+
+// Unmount with the result so a delayed clipboard response cannot label a new routine.
+function RoutineActions({ routine, onImport }: { routine: string; onImport: () => void }) {
+  const [copyState, setCopyState] = useState<"idle" | "pending" | "copied" | "failed">("idle");
+  const copied = copyState === "copied";
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopyState("idle"), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+
+  const handleCopy = async () => {
+    setCopyState("pending");
+    try {
+      await navigator.clipboard.writeText(routine);
+      setCopyState("copied");
+    } catch {
+      setCopyState("failed");
+    }
+  };
+  return (
+    <div className="mb-4 flex flex-wrap gap-2">
+      <Button
+        variant="outline"
+        size="sm"
+        className="bg-background h-8 rounded-xl"
+        disabled={copyState === "pending"}
+        onClick={handleCopy}
+      >
+        {copied ? <Check className="size-3.5 text-green-500" /> : <Copy className="size-3.5" />}
+        <span role="status" className="ml-1 text-xs">
+          {copied ? "Copied" : copyState === "pending" ? "Copying…" : "Copy"}
+        </span>
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        className="border-primary/20 bg-background text-primary hover:bg-primary/5 h-8 rounded-xl"
+        onClick={onImport}
+      >
+        <Sparkles className="size-3.5" />
+        <span className="ml-1 text-xs">Use Mantra</span>
+      </Button>
+      {copyState === "failed" && (
+        <p role="alert" className="w-full text-sm">
+          Copy failed. Select the routine text below and copy it manually.
+        </p>
+      )}
+    </div>
   );
 }
