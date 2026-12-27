@@ -170,6 +170,8 @@ Hosting moved off paused Vercel onto **GitHub Pages + Cloudflare Worker** (2026)
 
 ### 🧘 Smart Dharma Guide
 
+In Dharma Guide and Vedic AI Scholar, use **Copy reply** after a response finishes. If the browser blocks clipboard access, select the reply to copy it manually or retry the button.
+
 - **Personalized Guidance**: AI-powered spiritual guidance based on user inquiries
 - **Category Selection**: Daily Rituals, Meditation, Fasting, Mantra Practice, Pilgrimage, Festivals
 - **Streaming Responses**: Real-time guidance with context-aware recommendations
