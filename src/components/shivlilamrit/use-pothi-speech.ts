@@ -152,13 +152,15 @@ export function usePothiSpeech(lines: string[], locale: ReaderLocale) {
           signal.addEventListener("abort", release, { once: true });
           const audio = new Audio(url);
           audioRef.current = audio;
-          audio.onended = () => {
-            if (signal.aborted) return;
+          const finish = (message: string) => {
+            if (signal.aborted || audioRef.current !== audio) return;
+            audioRef.current = null;
             release();
             setPlaying(false);
             setActiveLine(null);
-            setStatus("");
+            setStatus(message);
           };
+          audio.onended = () => finish("");
           try {
             await audio.play();
           } catch (error) {
@@ -166,6 +168,8 @@ export function usePothiSpeech(lines: string[], locale: ReaderLocale) {
             throw error;
           }
           if (signal.aborted) return;
+          // play() only confirms startup. Decoding can fail later.
+          audio.onerror = () => finish("Playback stopped. Choose Listen to retry.");
           setActiveLine(0);
           setStatus("Listening · Sarvam Marathi/Hindi voice");
           return;
