@@ -48,6 +48,40 @@ function isLocale(value: string): value is ReaderLocale {
   return LOCALES.includes(value as ReaderLocale);
 }
 
+type ReaderPreferences = {
+  theme: ReaderTheme;
+  locale: ReaderLocale;
+  font: (typeof FONT_STEPS)[number];
+  viewMode: PageViewMode;
+};
+
+const defaultPreferences: ReaderPreferences = {
+  theme: "night",
+  locale: "mr",
+  font: 22,
+  viewMode: "one",
+};
+
+function readPreferences(): ReaderPreferences {
+  const raw = window.localStorage.getItem(STORAGE_KEY);
+  if (!raw) return defaultPreferences;
+  let saved: Partial<ReaderPreferences> | null;
+  try {
+    saved = JSON.parse(raw);
+  } catch {
+    return defaultPreferences;
+  }
+  return {
+    theme: saved?.theme && isTheme(saved.theme) ? saved.theme : defaultPreferences.theme,
+    locale: saved?.locale && isLocale(saved.locale) ? saved.locale : defaultPreferences.locale,
+    font: saved?.font && FONT_STEPS.includes(saved.font) ? saved.font : defaultPreferences.font,
+    viewMode:
+      saved?.viewMode && isPageViewMode(saved.viewMode)
+        ? saved.viewMode
+        : defaultPreferences.viewMode,
+  };
+}
+
 function writePageQuery(page: number): void {
   const url = new URL(window.location.href);
   url.searchParams.set("p", String(page));
@@ -62,10 +96,20 @@ function writePageQuery(page: number): void {
 export function PothiFolio({ initialPage }: { initialPage: number }) {
   const total = folioCount();
   const [page, setPage] = useState(initialPage);
-  const [viewMode, setViewMode] = useState<PageViewMode>("one");
-  const [theme, setTheme] = useState<ReaderTheme>("night");
-  const [locale, setLocale] = useState<ReaderLocale>("mr");
-  const [font, setFont] = useState<(typeof FONT_STEPS)[number]>(22);
+  const [preferences, setPreferences] = useState(defaultPreferences);
+  const { theme, locale, font, viewMode } = preferences;
+
+  function changePreference(change: Partial<ReaderPreferences>) {
+    setPreferences((current) => ({ ...current, ...change }));
+    try {
+      // Another tab may have changed a different setting since this reader opened.
+      const latest = readPreferences();
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...latest, ...change }));
+    } catch {
+      // Keep the control usable in memory when storage is unavailable.
+    }
+  }
+
   const [settings, setSettings] = useState(false);
   const [versesBySlug, setVersesBySlug] = useState<Record<string, string[]>>({});
   const [jumpQuery, setJumpQuery] = useState("");
@@ -93,37 +137,12 @@ export function PothiFolio({ initialPage }: { initialPage: number }) {
   }, []);
 
   useEffect(() => {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      return;
-    }
     try {
-      const saved = JSON.parse(raw) as {
-        theme?: string;
-        locale?: string;
-        font?: number;
-        viewMode?: string;
-      };
-      if (saved.theme && isTheme(saved.theme)) {
-        setTheme(saved.theme);
-      }
-      if (saved.locale && isLocale(saved.locale)) {
-        setLocale(saved.locale);
-      }
-      if (FONT_STEPS.includes(saved.font as (typeof FONT_STEPS)[number])) {
-        setFont(saved.font as (typeof FONT_STEPS)[number]);
-      }
-      if (saved.viewMode && isPageViewMode(saved.viewMode)) {
-        setViewMode(saved.viewMode);
-      }
+      setPreferences(readPreferences());
     } catch {
-      return;
+      // A blocked read must not replace the saved settings with defaults.
     }
   }, []);
-
-  useEffect(() => {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ theme, locale, font, viewMode }));
-  }, [theme, locale, font, viewMode]);
 
   useEffect(() => {
     let cancelled = false;
@@ -183,6 +202,22 @@ export function PothiFolio({ initialPage }: { initialPage: number }) {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.altKey ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey
+      )
+        return;
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable || target.closest("input, textarea, select, [role='textbox']"))
+      )
+        return;
       if (event.key === "ArrowRight") {
         go(nextViewPage(pageRef.current, viewModeRef.current));
       } else if (event.key === "ArrowLeft") {
@@ -250,7 +285,7 @@ export function PothiFolio({ initialPage }: { initialPage: number }) {
             <Button
               size="sm"
               variant="outline"
-              onClick={() => setViewMode((current) => (current === "one" ? "two" : "one"))}
+              onClick={() => changePreference({ viewMode: viewMode === "one" ? "two" : "one" })}
               data-testid="pothi-view-mode"
             >
               <Columns2 className="size-4" />
@@ -270,7 +305,7 @@ export function PothiFolio({ initialPage }: { initialPage: number }) {
                 key={item}
                 size="sm"
                 variant={theme === item ? "default" : "outline"}
-                onClick={() => setTheme(item)}
+                onClick={() => changePreference({ theme: item })}
               >
                 {readerThemeLabel(item)}
               </Button>
@@ -282,7 +317,7 @@ export function PothiFolio({ initialPage }: { initialPage: number }) {
                 variant={locale === item ? "default" : "outline"}
                 onClick={() => {
                   stop();
-                  setLocale(item);
+                  changePreference({ locale: item });
                 }}
               >
                 {readerLocaleLabel(item)}
@@ -291,7 +326,11 @@ export function PothiFolio({ initialPage }: { initialPage: number }) {
             <Button
               size="sm"
               variant="outline"
-              onClick={() => setFont(FONT_STEPS[Math.max(0, FONT_STEPS.indexOf(font) - 1)] ?? 18)}
+              onClick={() =>
+                changePreference({
+                  font: FONT_STEPS[Math.max(0, FONT_STEPS.indexOf(font) - 1)] ?? 18,
+                })
+              }
             >
               A−
             </Button>
@@ -299,9 +338,10 @@ export function PothiFolio({ initialPage }: { initialPage: number }) {
               size="sm"
               variant="outline"
               onClick={() =>
-                setFont(
-                  FONT_STEPS[Math.min(FONT_STEPS.length - 1, FONT_STEPS.indexOf(font) + 1)] ?? 28
-                )
+                changePreference({
+                  font:
+                    FONT_STEPS[Math.min(FONT_STEPS.length - 1, FONT_STEPS.indexOf(font) + 1)] ?? 28,
+                })
               }
             >
               A+

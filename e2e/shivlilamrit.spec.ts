@@ -59,3 +59,75 @@ test.describe("Shivlilamrit ebook", () => {
     await expect(page.getByText("Aundha Nagnath · Hingoli district, Maharashtra")).toBeVisible();
   });
 });
+
+test("changing page layout preserves newer reading preferences from another tab", async ({
+  page,
+}) => {
+  await page.goto("/shivlilamrit/book?p=4");
+  const layout = page.getByTestId("pothi-view-mode");
+  await expect(layout).toHaveText("Two pages");
+  const newer = { theme: "sepia", locale: "hi", font: 28, viewMode: "one" };
+  await page.evaluate(
+    (prefs) => localStorage.setItem("hindai:shivlilamrit-folio", JSON.stringify(prefs)),
+    newer
+  );
+  await layout.click();
+  await expect(layout).toHaveText("One page");
+  await expect
+    .poll(() =>
+      page.evaluate(() => JSON.parse(localStorage.getItem("hindai:shivlilamrit-folio") || "{}"))
+    )
+    .toEqual({ ...newer, viewMode: "two" });
+});
+
+for (const method of ["getItem", "setItem"]) {
+  test(`the reader still switches pages when preference ${method} fails`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.addInitScript((method) => {
+      const original = Reflect.get(Storage.prototype, method);
+      Reflect.set(
+        Storage.prototype,
+        method,
+        new Proxy(original, {
+          apply(target, storage, args) {
+            if (args[0] === "hindai:shivlilamrit-folio")
+              throw new DOMException("Reader storage unavailable", "SecurityError");
+            return Reflect.apply(target, storage, args);
+          },
+        })
+      );
+    }, method);
+    await page.goto("/shivlilamrit/book?p=4");
+    const layout = page.getByTestId("pothi-view-mode");
+    await layout.click({ timeout: 6000 });
+    await expect(layout).toHaveText("One page");
+    await page.getByTestId("pothi-next").click();
+    await expect(page).not.toHaveURL(/p=4$/);
+    expect(errors.filter((message) => message.includes("Reader storage unavailable"))).toEqual([]);
+  });
+}
+
+test("opens a linked leaf without a hydration mismatch", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/shivlilamrit/book?p=4");
+  await expect(page.getByRole("heading", { name: "फलश्रुती", exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("arrow keys edit the jump query without turning the page", async ({ page }) => {
+  await page.goto("/shivlilamrit/book?p=4");
+  await expect(page.getByRole("heading", { name: "फलश्रुती", exact: true })).toBeVisible();
+  const jump = page.getByTestId("pothi-jump");
+  await jump.fill("123");
+  await jump.press("ArrowLeft");
+  await expect(jump).toHaveJSProperty("selectionStart", 2);
+  await expect(page).toHaveURL(/[?&]p=4$/);
+  await jump.press("ArrowRight");
+  await expect(jump).toHaveJSProperty("selectionStart", 3);
+  await expect(page).toHaveURL(/[?&]p=4$/);
+  await jump.blur();
+  await page.keyboard.press("ArrowRight");
+  await expect(page).toHaveURL(/[?&]p=5$/);
+});

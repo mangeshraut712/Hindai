@@ -58,7 +58,7 @@ How these were produced, and how to roll the same skill out to other repos: [doc
 - **🗺️ Culture & Tirtha**: Mahadev (12 Jyotirlingas), Devi peethas, Vishnu Char Dham, Ganesha Ashtavinayak — mapped with honest list-status labels
 - **🪔 Festivals encyclopedia**: Deep utsav pages (origin → living practice → temple do/don’t) with Panchanga dates derived from one catalog
 - **📖 Katha grantha**: Book-depth stories for Mahadev, Devi, Vishnu, and Ganesha
-- **🕉️ Shivlilamrit**: Numbered pothi reader with recitation support
+- **🕉️ Shivlilamrit**: Numbered pothi reader with recitation support. Its type and page controls work when storage is blocked. When storage is available, each change saves only the selected setting alongside the latest saved preferences.
 - **🔤 Sanskrit Tools**: Transliteration, sandhi, morphology, vibhakti, Vedic accents
 - **☁️ Static-first live site**: GitHub Pages serves scripture, tirtha, festivals, katha, Panchanga, and study UI. Gemma goes through `workers/hindai-gemma`.
 - **⚡ Modern Stack**: Next.js 15.5, React 19.2, TypeScript 5.9, Node.js 24.15+ within 24.x (CI on 24)
