@@ -90,9 +90,11 @@ function findSearchResults(searchQuery: string) {
 
 export function SearchDialog({
   open,
+  voiceQuery,
   onOpenChange,
 }: {
   open: boolean;
+  voiceQuery?: string;
   onOpenChange: (open: boolean) => void;
 }) {
   const [query, setQuery] = useState("");
@@ -118,7 +120,6 @@ export function SearchDialog({
     // Track search queries (only if meaningful length)
     if (searchQuery.trim().length > 2) {
       track("search_query", {
-        query: searchQuery.trim(),
         query_length: searchQuery.trim().length,
       });
     }
@@ -130,7 +131,6 @@ export function SearchDialog({
 
       // Track search results
       track("search_results", {
-        query: searchQuery.trim(),
         results_count: merged.length,
         has_results: merged.length > 0,
       });
@@ -142,15 +142,19 @@ export function SearchDialog({
     (href: string) => {
       track("search_result_selected", {
         destination: href,
-        query: query.trim(),
       });
 
       onOpenChange(false);
       handleSearch("");
       router.push(href);
     },
-    [query, onOpenChange, handleSearch, router]
+    [onOpenChange, handleSearch, router]
   );
+
+  // Reuse the same local search and cancellation path as typed input.
+  useEffect(() => {
+    if (open && voiceQuery) handleSearch(voiceQuery);
+  }, [open, voiceQuery, handleSearch]);
 
   // Track dialog state changes
   useEffect(() => {
