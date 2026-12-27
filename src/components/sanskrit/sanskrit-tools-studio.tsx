@@ -17,6 +17,7 @@ import {
   Loader2,
   Zap,
 } from "lucide-react";
+import { useResultCopy } from "./use-result-copy";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { triggerHapticOnPress, triggerHapticOnSuccess, triggerHapticOnError } from "@/lib/haptics";
@@ -89,7 +90,7 @@ export function SanskritToolsStudio() {
   const [input, setInput] = useState("");
   const [output, setOutput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const { copy, resetCopy, copied, copyDisabled, copyFailed, copyLabel } = useResultCopy(output);
 
   const activeToolData = tools.find((t) => t.id === activeTool);
 
@@ -97,7 +98,7 @@ export function SanskritToolsStudio() {
     if (!input.trim() || isLoading) return;
     triggerHapticOnPress();
     setIsLoading(true);
-    setCopied(false);
+    resetCopy();
 
     try {
       const data = runSanskritTool(activeTool, input);
@@ -112,18 +113,14 @@ export function SanskritToolsStudio() {
   };
 
   const copyOutput = async () => {
-    if (!output) return;
     triggerHapticOnPress();
-    await navigator.clipboard.writeText(output);
-    setCopied(true);
-    triggerHapticOnSuccess();
-    setTimeout(() => setCopied(false), 1400);
+    if (await copy()) triggerHapticOnSuccess();
   };
 
   const clearAll = () => {
     setInput("");
     setOutput("");
-    setCopied(false);
+    resetCopy();
   };
 
   const getPlaceholder = () => {
@@ -308,7 +305,13 @@ export function SanskritToolsStudio() {
                 </Button>
               </motion.div>
               <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-                <Button variant="outline" onClick={copyOutput} disabled={!output} className="gap-2">
+                <Button
+                  variant="outline"
+                  onClick={copyOutput}
+                  aria-live="polite"
+                  disabled={copyDisabled}
+                  className="gap-2"
+                >
                   <AnimatePresence mode="wait">
                     {copied ? (
                       <motion.div
@@ -330,7 +333,7 @@ export function SanskritToolsStudio() {
                       </motion.div>
                     )}
                   </AnimatePresence>
-                  {copied ? "Copied" : "Copy"}
+                  {copyLabel}
                 </Button>
               </motion.div>
               <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
@@ -341,6 +344,11 @@ export function SanskritToolsStudio() {
               </motion.div>
             </div>
 
+            {copyFailed && (
+              <p role="alert" className="text-sm">
+                Could not copy. Select the output below and copy it manually, or try again.
+              </p>
+            )}
             {/* Output */}
             <div>
               <label className="text-foreground mb-2 block text-sm font-medium">Output</label>
