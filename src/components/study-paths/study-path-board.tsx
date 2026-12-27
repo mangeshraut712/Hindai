@@ -41,6 +41,8 @@ export function StudyPathBoard() {
       if (event && event.key !== null && event.key !== STORAGE_KEY) return;
       try {
         setSavedState(readProgress());
+        // A refreshed control can now perform the opposite action.
+        setFailedPath(null);
       } catch {
         // Keep the last readable state. A failed edit reports the problem on its card.
       }
@@ -102,11 +104,13 @@ export function StudyPathBoard() {
           saved: false,
           completedStepIds: [],
         };
+        const completedStepIds = new Set(state.completedStepIds);
+        const completed = path.steps.filter((step) => completedStepIds.has(step.id));
         return {
           ...path,
           saved: state.saved,
-          completedStepIds: state.completedStepIds,
-          progress: Math.round((state.completedStepIds.length / path.steps.length) * 100),
+          completedStepIds,
+          progress: Math.round((completed.length / path.steps.length) * 100),
         };
       }),
     [savedState]
@@ -171,7 +175,7 @@ export function StudyPathBoard() {
 
               <div className="mt-6 space-y-3">
                 {path.steps.map((step) => {
-                  const completed = path.completedStepIds.includes(step.id);
+                  const completed = path.completedStepIds.has(step.id);
                   return (
                     <div
                       key={step.id}
