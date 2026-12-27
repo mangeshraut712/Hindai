@@ -101,6 +101,7 @@ export function SearchDialog({
   const [results, setResults] = useState<SearchResult[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
+  const inputRef = useRef<HTMLInputElement>(null);
   const searchTimeout = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
@@ -199,6 +200,7 @@ export function SearchDialog({
               Search the library
             </label>
             <Input
+              ref={inputRef}
               id="site-search"
               placeholder="Open Hanuman Chalisa, Shiv Puran, katha..."
               onKeyDown={(event) => {
@@ -222,7 +224,10 @@ export function SearchDialog({
                 size="icon"
                 aria-label="Clear search"
                 className="hover:bg-muted absolute top-1/2 right-2 size-7 -translate-y-1/2 rounded-full"
-                onClick={() => handleSearch("")}
+                onClick={() => {
+                  handleSearch("");
+                  inputRef.current?.focus();
+                }}
               >
                 <X className="size-4" />
               </Button>

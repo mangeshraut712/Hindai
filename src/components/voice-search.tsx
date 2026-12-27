@@ -29,7 +29,7 @@ export function VoiceSearch({
   const [isListening, setIsListening] = useState(false);
   const isSupported = useSyncExternalStore(emptySubscribe, getSpeechSupport, getServerSupport);
   const active = useRef(false);
-  const [unavailable, setUnavailable] = useState(false);
+  const [notice, setNotice] = useState("");
   const recognitionRef = useRef<any>(null);
 
   useEffect(() => {
@@ -69,7 +69,11 @@ export function VoiceSearch({
       };
 
       recognition.onerror = (event: any) => {
-        if (event.error !== "aborted") setUnavailable(true);
+        if (event.error === "no-speech") {
+          setNotice("No speech detected. Try again.");
+        } else if (event.error !== "aborted") {
+          setNotice("Voice unavailable. Try text search.");
+        }
         track("voice_search_error", { error: event.error });
         setIsListening(false);
       };
@@ -102,12 +106,12 @@ export function VoiceSearch({
     } else if (!active.current) {
       // start() can return before the browser delivers onstart.
       active.current = true;
-      setUnavailable(false);
+      setNotice("");
       try {
         recognitionRef.current.start();
       } catch {
         active.current = false;
-        setUnavailable(true);
+        setNotice("Voice unavailable. Try text search.");
       }
     }
   };
@@ -141,7 +145,7 @@ export function VoiceSearch({
         )}
         <span className="hidden sm:inline">{isListening ? "Listening..." : "Voice"}</span>
       </Button>
-      {unavailable && <span role="status">Voice unavailable. Try text search.</span>}
+      {notice && <span role="status">{notice}</span>}
     </div>
   );
 }

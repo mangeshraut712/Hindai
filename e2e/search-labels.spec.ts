@@ -80,6 +80,7 @@ test.describe("voice search", () => {
       class Recognition {
         onstart?: () => void;
         onend?: () => void;
+        onerror?: (event: { error: string }) => void;
         onresult?: (event: unknown) => void;
 
         start() {
@@ -87,6 +88,11 @@ test.describe("voice search", () => {
           root.dataset.starts = String(Number(root.dataset.starts ?? 0) + 1);
           if (root.dataset.delayStart) return;
           this.onstart?.();
+          if (root.dataset.voiceError) {
+            this.onerror?.({ error: root.dataset.voiceError });
+            this.onend?.();
+            return;
+          }
           window.addEventListener("mock-speech", (event) => {
             const { transcript, isFinal } = (event as CustomEvent).detail;
             this.onresult?.({ resultIndex: 0, results: [{ isFinal, 0: { transcript } }] });
@@ -118,6 +124,26 @@ test.describe("voice search", () => {
     await expect(page.locator("html")).toHaveAttribute("data-starts", "1");
   });
 
+  test("silence allows retry without reporting an unavailable microphone", async ({ page }) => {
+    const start = page.getByRole("button", { name: "Start voice search" });
+    await page.evaluate(() => {
+      document.documentElement.dataset.voiceError = "no-speech";
+    });
+    await start.click();
+    await expect(page.getByText("No speech detected. Try again.")).toBeVisible();
+    await page.evaluate(() => {
+      document.documentElement.dataset.voiceError = "not-allowed";
+    });
+    await start.click();
+    await expect(page.getByText("Voice unavailable. Try text search.")).toBeVisible();
+    await page.evaluate(() => {
+      delete document.documentElement.dataset.voiceError;
+    });
+    await start.click();
+    await expect(page.getByText("Voice unavailable. Try text search.")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Stop voice search" })).toBeVisible();
+  });
+
   test("only final speech populates editable library results", async ({ page }) => {
     await page.getByRole("button", { name: "Start voice search" }).click();
     await page.evaluate(() =>
@@ -140,8 +166,11 @@ test.describe("voice search", () => {
     await expect(page.getByRole("option").first()).toBeVisible();
     await search.fill("Ramayana");
     await expect(search).toHaveValue("Ramayana");
-    await page.getByRole("button", { name: "Clear search" }).click();
+    await page.getByRole("button", { name: "Clear search" }).press("Enter");
     await expect(search).toHaveValue("");
+    await expect(search).toBeFocused();
+    await page.keyboard.type("Ramayana");
+    await expect(search).toHaveValue("Ramayana");
   });
 
   test("a late voice result cannot reopen a dismissed manual search", async ({ page }) => {
