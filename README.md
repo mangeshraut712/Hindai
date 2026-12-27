@@ -152,7 +152,7 @@ Hosting moved off paused Vercel onto **GitHub Pages + Cloudflare Worker** (2026)
 - **Scriptural References**: Context-aware citations from authentic sources
 - **Quick Questions**: Pre-built questions for common inquiries about Hindu philosophy
 - **Copy Functionality**: Easy copying of AI responses for reference
-- **Conversation Management**: Clear conversation to start fresh
+- **Conversation Management**: Clear stops the pending reply and lets you ask another question immediately.
 - **Cultural Authenticity**: Proper pronunciation and traditional terminology
 - **Multilingual Support**: Sanskrit, Hindi, and English explanations
 

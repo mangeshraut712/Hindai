@@ -39,6 +39,8 @@ export function VedicScholar() {
   const [isLoading, setIsLoading] = useState(false);
   const [showQuickQuestions, setShowQuickQuestions] = useState(true);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const activeReply = useRef<AbortController | null>(null);
+
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const handledInitialQueryRef = useRef(false);
 
@@ -69,12 +71,15 @@ export function VedicScholar() {
 
       setMessages((prev) => [...prev, userMessage]);
       setInput("");
+      const controller = new AbortController();
+      activeReply.current = controller;
       setIsLoading(true);
       setShowQuickQuestions(false);
 
       try {
         const response = await appFetch("/api/ai/chat", {
           method: "POST",
+          signal: controller.signal,
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             messages: [...messages, userMessage].map((m, index, all) => ({
@@ -88,6 +93,7 @@ export function VedicScholar() {
           }),
         });
 
+        if (controller.signal.aborted) return;
         if (!response.ok) {
           throw new Error("Failed to get response");
         }
@@ -105,6 +111,7 @@ export function VedicScholar() {
 
         if (response.body) {
           for await (const content of readSseContent(response.body)) {
+            if (controller.signal.aborted) return;
             assistantContent += content;
             setMessages((prev) => {
               const updated = [...prev];
@@ -117,8 +124,9 @@ export function VedicScholar() {
           }
         }
 
-        triggerHapticOnSuccess();
+        if (!controller.signal.aborted) triggerHapticOnSuccess();
       } catch (error) {
+        if (controller.signal.aborted) return;
         console.error("Error:", error);
         setMessages((prev) => [
           ...prev,
@@ -129,7 +137,10 @@ export function VedicScholar() {
           },
         ]);
       } finally {
-        setIsLoading(false);
+        if (activeReply.current === controller) {
+          activeReply.current = null;
+          setIsLoading(false);
+        }
       }
     },
     [input, isLoading, messages, router]
@@ -155,6 +166,9 @@ export function VedicScholar() {
 
   const clearConversation = () => {
     triggerHapticOnPress();
+    activeReply.current?.abort();
+    activeReply.current = null;
+    setIsLoading(false);
     setMessages([]);
     setShowQuickQuestions(true);
   };

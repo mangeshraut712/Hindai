@@ -55,6 +55,8 @@ export function DharmaGuide() {
   const [showQuickGuides, setShowQuickGuides] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const activeReply = useRef<AbortController | null>(null);
+
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const scrollToBottom = () => {
@@ -78,12 +80,15 @@ export function DharmaGuide() {
 
     setMessages((prev) => [...prev, userMessage]);
     setInput("");
+    const controller = new AbortController();
+    activeReply.current = controller;
     setIsLoading(true);
     setShowQuickGuides(false);
 
     try {
       const response = await appFetch("/api/ai/dharma", {
         method: "POST",
+        signal: controller.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           query,
@@ -94,6 +99,7 @@ export function DharmaGuide() {
         }),
       });
 
+      if (controller.signal.aborted) return;
       if (!response.ok) {
         throw new Error("Failed to get response");
       }
@@ -110,6 +116,7 @@ export function DharmaGuide() {
 
       if (response.body) {
         for await (const content of readSseContent(response.body)) {
+          if (controller.signal.aborted) return;
           assistantContent += content;
           setMessages((prev) => {
             const updated = [...prev];
@@ -122,8 +129,9 @@ export function DharmaGuide() {
         }
       }
 
-      triggerHapticOnSuccess();
+      if (!controller.signal.aborted) triggerHapticOnSuccess();
     } catch (error) {
+      if (controller.signal.aborted) return;
       console.error("Error:", error);
       setMessages((prev) => [
         ...prev,
@@ -134,7 +142,10 @@ export function DharmaGuide() {
         },
       ]);
     } finally {
-      setIsLoading(false);
+      if (activeReply.current === controller) {
+        activeReply.current = null;
+        setIsLoading(false);
+      }
     }
   };
 
@@ -145,6 +156,9 @@ export function DharmaGuide() {
 
   const clearConversation = () => {
     triggerHapticOnPress();
+    activeReply.current?.abort();
+    activeReply.current = null;
+    setIsLoading(false);
     setMessages([]);
     setShowQuickGuides(true);
     setSelectedCategory(null);

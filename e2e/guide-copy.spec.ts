@@ -47,3 +47,40 @@ for (const path of ["/dharma", "/ai-guide"]) {
     expect(errors).toEqual([]);
   });
 }
+
+for (const path of ["/dharma", "/ai-guide"]) {
+  test(`${path} clears pending replies before accepting another question`, async ({ page }) => {
+    await page.addInitScript(() => {
+      const fetch = window.fetch.bind(window);
+      let first = true;
+      window.fetch = async (url, options) => {
+        if (!String(url).includes("/api/ai/")) return fetch(url, options);
+        if (first) {
+          first = false;
+          document.body.dataset.pending = "yes";
+          await new Promise<void>((resolve) => {
+            options?.signal?.addEventListener("abort", () => {
+              document.body.dataset.pending = "aborted";
+              resolve();
+            });
+          });
+          // A response can still win the race with cancellation.
+          return new Response('data: {"content":"Discarded response"}\n\ndata: [DONE]\n\n');
+        }
+        return new Response('data: {"content":"New response"}\n\ndata: [DONE]\n\n');
+      };
+    });
+    await page.goto(path);
+    const input = page.locator("main textarea").first();
+    await input.fill("A synthetic example");
+    await input.press("Enter");
+    await expect(page.locator("body")).toHaveAttribute("data-pending", "yes");
+    await page.getByRole("button", { name: "Clear", exact: true }).click();
+    await expect(page.locator("body")).toHaveAttribute("data-pending", "aborted");
+    await expect(input).toBeEnabled();
+    await input.fill("Another synthetic example");
+    await input.press("Enter");
+    await expect(page.getByText("New response", { exact: true })).toBeVisible();
+    await expect(page.getByText("Discarded response")).toHaveCount(0);
+  });
+}
