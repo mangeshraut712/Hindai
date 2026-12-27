@@ -238,6 +238,7 @@
 }
 
 @utility grain-mask {
+  pointer-events: none;
   background: linear-gradient(
     120deg,
     transparent 0%,

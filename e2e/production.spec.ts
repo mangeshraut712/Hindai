@@ -280,3 +280,9 @@ test("offline library startup recovers if the reader fails to activate", async (
   await page.evaluate(() => window.dispatchEvent(new Event("activate-reader")));
   await expect(page.locator("body")).toHaveAttribute("data-saves", "1");
 });
+
+test("decorative hero texture leaves the recitation link clickable", async ({ page }) => {
+  await page.goto("./stotras/", { waitUntil: "domcontentloaded" });
+  await page.getByRole("link", { name: "Recite the full texts" }).click({ timeout: 4000 });
+  await expect(page).toHaveURL(/\/recite\/?$/);
+});
