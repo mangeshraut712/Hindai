@@ -21,10 +21,13 @@ export function SiteBootSplash() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       return;
     }
-    if (window.sessionStorage.getItem("hindai.bootSplash.seen") === "true") {
+    try {
+      if (window.sessionStorage.getItem("hindai.bootSplash.seen") === "true") return;
+      window.sessionStorage.setItem("hindai.bootSplash.seen", "true");
+    } catch {
+      // Skip the optional welcome if we cannot remember it for this session.
       return;
     }
-    window.sessionStorage.setItem("hindai.bootSplash.seen", "true");
     setVisible(true);
   }, [pathname]);
 
