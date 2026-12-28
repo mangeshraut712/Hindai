@@ -19,7 +19,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, updateLanguage] = useState<Language>("Marathi");
 
   useEffect(() => {
-    let saved: string | null;
+    let saved: string | null = null;
     try {
       saved = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
     } catch {

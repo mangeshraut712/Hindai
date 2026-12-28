@@ -73,6 +73,30 @@ for (const operation of ["getItem", "setItem"] as const) {
   });
 }
 
+test("language choices remain usable when every write fails across reloads", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (this === localStorage && key === "hindai-language") {
+        document.documentElement.dataset.blockedLanguage = value;
+        throw new DOMException("Language storage blocked", "QuotaExceededError");
+      }
+      write.call(this, key, value);
+    };
+  });
+  await page.goto("/guide");
+  const header = page.locator("header").first();
+  for (const language of ["Hindi", "Tamil"]) {
+    await header.getByRole("button", { name: "Marathi", exact: true }).click();
+    await page.getByRole("menuitem", { name: language, exact: true }).click();
+    await expect(header.getByRole("button", { name: language, exact: true })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-blocked-language", language);
+    await page.reload();
+    await expect(header.getByRole("button", { name: "Marathi", exact: true })).toBeVisible();
+  }
+});
+
 test("language choices stay in view after scrolling to the Sanskrit tools", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/sanskrit-tools");
@@ -85,6 +109,12 @@ test("language choices stay in view after scrolling to the Sanskrit tools", asyn
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(200);
   await trigger.click();
   const hindi = page.getByRole("menuitem", { name: "Hindi", exact: true });
+  await expect(hindi).toBeInViewport();
+  const before = await page.evaluate(() => scrollY);
+  await page.evaluate(() => window.scrollBy({ top: -200, behavior: "instant" }));
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(before);
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  await expect(trigger).toBeInViewport();
   await expect(hindi).toBeInViewport();
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
