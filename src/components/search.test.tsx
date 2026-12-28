@@ -1,11 +1,11 @@
 import "@/test/dom";
 
 import assert from "node:assert/strict";
-import { after, mock, test } from "node:test";
+import { afterEach, before, mock, test } from "node:test";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createElement, type ComponentType, type ReactNode } from "react";
 
-after(() => {
+afterEach(() => {
   cleanup();
 });
 
@@ -19,11 +19,15 @@ function passthrough({ children }: { children?: ReactNode }) {
   return createElement("div", null, children);
 }
 
-test("a search timeout does not apply results after the query changed", async () => {
+const destinations: string[] = [];
+
+before(() => {
   mock.module("next/navigation", {
     namedExports: {
       useRouter: () => ({
-        push() {},
+        push(href: string) {
+          destinations.push(href);
+        },
         replace() {},
         prefetch() {},
         back() {},
@@ -52,7 +56,9 @@ test("a search timeout does not apply results after the query changed", async ()
         createElement("p", null, children),
     },
   });
+});
 
+test("a search timeout does not apply results after the query changed", async () => {
   const searchModule = await import("./search");
   const SearchDialog = searchModule.SearchDialog as ComponentType<{
     open: boolean;
@@ -69,4 +75,22 @@ test("a search timeout does not apply results after the query changed", async ()
   assert.equal((input as HTMLInputElement).value, "zzzz-not-a-real-page");
   const text = document.body.textContent ?? "";
   assert.equal(text.includes("Ramayana"), false);
+});
+
+test("accepting an input method candidate keeps the library search open", async () => {
+  const { SearchDialog } = await import("./search");
+  const changes: boolean[] = [];
+  render(<SearchDialog open onOpenChange={(open) => changes.push(open)} />);
+  const input = screen.getByLabelText("Search the library");
+  fireEvent.change(input, { target: { value: "shivpuran" } });
+  fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+  fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
+  fireEvent.keyDown(input, { key: "k", ctrlKey: true, isComposing: true });
+  assert.deepEqual(changes, []);
+  assert.deepEqual(destinations, []);
+  fireEvent.keyDown(input, { key: "Enter" });
+  assert.deepEqual(changes, [false]);
+  assert.deepEqual(destinations, ["/shiva-purana"]);
+  fireEvent.keyDown(document, { key: "k", ctrlKey: true });
+  assert.deepEqual(changes, [false, true]);
 });

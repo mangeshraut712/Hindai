@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { z } from "zod";
 import { CheckCircle, XCircle, ArrowRight, Trophy, BookOpen, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -9,15 +10,17 @@ import { ServerFeatureNotice } from "@/components/ai/server-feature-notice";
 import { HAS_SERVER_API } from "@/lib/runtime/capabilities";
 import { appFetch } from "@/lib/runtime/app-fetch";
 
-interface Question {
-  id: string;
-  question: string;
-  options: string[];
-  correctAnswer: number;
-  explanation: string;
-  scripture: string;
-  difficulty: "easy" | "medium" | "hard";
-}
+const text = z.string().trim().min(1);
+const generatedQuestion = z.object({
+  question: text,
+  options: z.array(text).length(4),
+  correctAnswer: z.number().int().min(0).max(3),
+  explanation: text,
+  scripture: text,
+  difficulty: z.enum(["easy", "medium", "hard"]),
+});
+
+type Question = z.infer<typeof generatedQuestion> & { id: string };
 
 const sampleQuizQuestions: Question[] = [
   {
@@ -105,44 +108,43 @@ export function QuizSystem() {
   const [score, setScore] = useState(0);
   const [completed, setCompleted] = useState(false);
   const [answers, setAnswers] = useState<number[]>([]);
-  const [isGenerating, setIsGenerating] = useState(false);
+  const generation = useRef<AbortController | null>(null);
+  const [generationState, setGenerationState] = useState<"idle" | "pending" | "failed">("idle");
+  const isGenerating = generationState === "pending";
+
+  useEffect(() => () => generation.current?.abort(), []);
+
+  function continueQuiz() {
+    generation.current?.abort();
+    generation.current = null;
+    setGenerationState("idle");
+  }
 
   const generateAIQuiz = async () => {
-    setIsGenerating(true);
+    if (generation.current) return;
+    const controller = new AbortController();
+    generation.current = controller;
+    setGenerationState("pending");
     try {
       const response = await appFetch("/api/ai/quiz", {
         method: "POST",
+        signal: controller.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           topic: "Bhagavad Gita, Yoga Sutras, Upanishads, Ramayana, or Mahabharata",
         }),
       });
-      const data = await response.json();
-      if (data.question) {
-        const newQuestion: Question = {
-          id: Date.now().toString(),
-          question: data.question.question,
-          options: data.question.options,
-          correctAnswer: data.question.correctAnswer,
-          explanation: data.question.explanation,
-          scripture: data.question.scripture,
-          difficulty: data.question.difficulty,
-        };
+      if (!response.ok) throw new Error("Quiz generation failed");
+      const next = generatedQuestion.parse((await response.json()).question);
+      if (controller.signal.aborted) return;
 
-        setQuizQuestions([newQuestion]);
-        setCurrentQuestion(0);
-        setSelectedAnswer(null);
-        setShowExplanation(false);
-        setScore(0);
-        setCompleted(false);
-        setAnswers([]);
-      } else {
-        throw new Error(data.error || "Quiz generation failed");
-      }
+      setQuizQuestions([{ ...next, id: Date.now().toString() }]);
+      handleRestart();
+      setGenerationState("idle");
     } catch {
-      // Quiz generation error tracked
+      if (!controller.signal.aborted) setGenerationState("failed");
     } finally {
-      setIsGenerating(false);
+      if (generation.current === controller) generation.current = null;
     }
   };
 
@@ -151,12 +153,14 @@ export function QuizSystem() {
 
   const handleSelect = (index: number) => {
     if (showExplanation) return;
+    continueQuiz();
     setSelectedAnswer(index);
   };
 
   const handleSubmit = () => {
     if (selectedAnswer === null) return;
 
+    continueQuiz();
     setShowExplanation(true);
     setAnswers([...answers, selectedAnswer]);
 
@@ -166,6 +170,7 @@ export function QuizSystem() {
   };
 
   const handleNext = () => {
+    continueQuiz();
     if (currentQuestion < quizQuestions.length - 1) {
       setCurrentQuestion(currentQuestion + 1);
       setSelectedAnswer(null);
@@ -249,6 +254,11 @@ export function QuizSystem() {
           {isGenerating ? "Generating with Gemma 4..." : "Generate AI Quiz Question"}
         </Button>
       </div>
+      {generationState === "failed" && (
+        <p role="alert" className="mb-5 text-center text-sm">
+          Could not generate a question. Continue this quiz or try again.
+        </p>
+      )}
       <div className="surface-panel mx-auto w-full max-w-2xl overflow-hidden">
         <div className="relative z-10">
           {/* Header */}

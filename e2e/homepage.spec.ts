@@ -306,3 +306,89 @@ test.describe("Reading shelf keyboard navigation", () => {
     await expect(saved).toBeFocused();
   });
 });
+
+test("saving from a stale tab preserves earlier choices and respects the displayed action", async ({
+  context,
+  page,
+}) => {
+  await page.addInitScript(() => {
+    // Simulate a tab that has not processed the other tab's storage notification yet.
+    window.addEventListener("storage", (event) => event.stopImmediatePropagation(), true);
+  });
+  const other = await context.newPage();
+  await Promise.all([page.goto("/"), other.goto("/")]);
+  const local = page.locator("#reading-shelf li button");
+  const remote = other.locator("#reading-shelf li button");
+  await expect(local.first()).toBeEnabled();
+  await expect(remote.first()).toBeEnabled();
+
+  await remote.first().press("Enter");
+  await expect(local.first()).toHaveAttribute("aria-pressed", "false");
+  await local.nth(1).press("Enter");
+  await expect(remote.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(remote.first()).toHaveAttribute("aria-pressed", "true");
+
+  await remote.first().press("Enter");
+  await expect(local.first()).toHaveAttribute("aria-pressed", "true");
+  await local.first().press("Enter");
+  await page.reload();
+  await expect(local.first()).toHaveAttribute("aria-pressed", "false");
+  await expect(local.nth(1)).toHaveAttribute("aria-pressed", "true");
+});
+
+test("temporary shelf choices survive another tab's save and a later successful write", async ({
+  context,
+  page,
+}) => {
+  const other = await context.newPage();
+  await Promise.all([page.goto("/"), other.goto("/")]);
+  const local = page.locator("#reading-shelf li button");
+  const remote = other.locator("#reading-shelf li button");
+  await expect(local.first()).toBeEnabled();
+  await expect(remote.first()).toBeEnabled();
+  await page.evaluate(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === "hind-ai-reading-shelf-v1") {
+        Storage.prototype.setItem = write;
+        throw new DOMException("Test quota", "QuotaExceededError");
+      }
+      return write.call(this, key, value);
+    };
+  });
+  await local.first().press("Enter");
+  await expect(page.getByText(/Browser storage is unavailable/)).toBeVisible();
+  await remote.nth(1).press("Enter");
+  await expect(local.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(local.first()).toHaveAttribute("aria-pressed", "true");
+  await local.nth(2).press("Enter");
+  await page.reload();
+  await expect(page.locator("#reading-shelf li button[aria-pressed=true]")).toHaveCount(3);
+});
+
+test("removing a bookmark after an unseen change focuses the next title", async ({
+  context,
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.addEventListener("storage", (event) => event.stopImmediatePropagation(), true);
+  });
+  await page.goto("/");
+  const shelf = page.locator("#reading-shelf");
+  const books = shelf.locator("li button");
+  await expect(books.first()).toBeEnabled();
+  for (let i = 0; i < 4; i++) await books.nth(i).press("Enter");
+  await shelf.getByRole("button", { name: "Saved (4)" }).press("Enter");
+  const next = await books.nth(2).getAttribute("aria-label");
+
+  const other = await context.newPage();
+  await other.goto("/");
+  const remote = other.locator("#reading-shelf");
+  await remote.getByRole("button", { name: "Saved (4)" }).press("Enter");
+  await remote.locator("li button").first().press("Enter");
+  await expect(books).toHaveCount(4);
+  await books.nth(1).press("Enter");
+  await expect(books).toHaveCount(2);
+  await expect(books.first()).toHaveAttribute("aria-label", next!);
+  await expect(books.first()).toBeFocused();
+});

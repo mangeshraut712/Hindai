@@ -52,3 +52,23 @@ test("scripture search clears matches and empty results without losing keyboard 
   await expect(field).toHaveValue("");
   await expect(page.getByText("No scriptures found")).toBeHidden();
 });
+
+test("library shortcuts leave composition to the input method", async ({ page }) => {
+  await page.goto("/");
+  const search = page.getByRole("textbox", { name: "Search the library" });
+  await page.getByRole("button", { name: "Open search dialog" }).click();
+  await search.press("Escape");
+  await expect(search).toBeHidden();
+  await page.evaluate(() => {
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "k", ctrlKey: true, isComposing: true })
+    );
+  });
+  await expect(search).toBeHidden();
+  await page.keyboard.press("Control+k");
+  await search.fill("shivpuran");
+  await search.dispatchEvent("keydown", { key: "Enter", isComposing: true });
+  await expect(search).toHaveValue("shivpuran");
+  await search.press("Enter");
+  await expect(page).toHaveURL(/\/shiva-purana\/?$/);
+});
