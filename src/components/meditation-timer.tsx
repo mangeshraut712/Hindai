@@ -13,14 +13,16 @@ interface MeditationTimerProps {
 
 export function MeditationTimer({ className }: MeditationTimerProps) {
   const [duration, setDuration] = useState(5); // minutes
-  const [timeLeft, setTimeLeft] = useState(duration * 60); // seconds
+  const [remainingMs, setRemainingMs] = useState(duration * 60000);
+  const timeLeft = Math.ceil(remainingMs / 1000);
   const [isActive, setIsActive] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
-  const [currentPhase, setCurrentPhase] = useState<"inhale" | "hold" | "exhale">("inhale");
+  const cycle = (duration * 60 - timeLeft) % 12;
+  const currentPhase = cycle < 4 ? "inhale" : cycle < 8 ? "hold" : "exhale";
 
   const bellAudioRef = useRef<HTMLAudioElement | null>(null);
-  const isActiveRef = useRef(isActive);
+  const deadline = useRef<number | null>(null);
 
   const handleTimerComplete = useCallback(() => {
     setIsActive(false);
@@ -40,10 +42,6 @@ export function MeditationTimer({ className }: MeditationTimerProps) {
   }, [handleTimerComplete]);
 
   useEffect(() => {
-    isActiveRef.current = isActive;
-  }, [isActive]);
-
-  useEffect(() => {
     // Initialize audio (using Web Audio API for bell sounds)
     if (typeof window !== "undefined") {
       bellAudioRef.current = new Audio("/bell.mp3"); // You'll need to add a bell sound file
@@ -51,73 +49,57 @@ export function MeditationTimer({ className }: MeditationTimerProps) {
     }
   }, []);
 
-  useEffect(() => {
-    // A running session keeps its remaining time. Duration only sets the clock
-    // before the session starts; otherwise this effect restarts the countdown.
-    if (isActiveRef.current) {
-      return;
+  // Both the display and the breathing guide follow the same active session.
+  // Read the deadline again after a delayed callback instead of counting ticks.
+  const updateClock = useCallback(() => {
+    if (deadline.current === null) return 0;
+    const remaining = Math.max(0, deadline.current - performance.now());
+    setRemainingMs(remaining);
+    if (remaining === 0) {
+      deadline.current = null;
+      completeRef.current();
     }
-    setTimeLeft(duration * 60);
-  }, [duration]);
+    return remaining;
+  }, []);
 
   useEffect(() => {
-    if (!isActive || isPaused) {
-      return;
-    }
-
-    // Hold the interval id in this effect. Putting the completion callback in
-    // the dependency list restarts the clock when the bell setting changes.
-    const intervalId = setInterval(() => {
-      setTimeLeft((time) => {
-        if (time <= 1) {
-          completeRef.current();
-          return 0;
-        }
-        return time - 1;
-      });
-    }, 1000);
-
-    return () => {
-      clearInterval(intervalId);
+    if (!isActive || isPaused) return;
+    let timeout: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      const remaining = updateClock();
+      if (remaining > 0) {
+        timeout = setTimeout(tick, Math.ceil(remaining % 1000 || 1000));
+      }
     };
-  }, [isActive, isPaused]);
-
-  // Breathing guide effect
-  useEffect(() => {
-    if (isActive && !isPaused) {
-      const breathingCycle = () => {
-        // 4-4-4 breathing: 4s inhale, 4s hold, 4s exhale
-        const cycleTime = Date.now() % 12000; // 12 second cycle
-
-        if (cycleTime < 4000) {
-          setCurrentPhase("inhale");
-        } else if (cycleTime < 8000) {
-          setCurrentPhase("hold");
-        } else {
-          setCurrentPhase("exhale");
-        }
-      };
-
-      const breathingInterval = setInterval(breathingCycle, 100);
-      return () => clearInterval(breathingInterval);
-    }
-  }, [isActive, isPaused]);
+    tick();
+    return () => clearTimeout(timeout);
+  }, [isActive, isPaused, updateClock]);
 
   const handleStart = () => {
+    const fullSession = duration * 60000;
+    deadline.current = performance.now() + fullSession;
+    setRemainingMs(fullSession);
     setIsActive(true);
     setIsPaused(false);
     track("meditation_started", { duration });
   };
 
   const handlePause = () => {
+    if (isPaused) {
+      deadline.current = performance.now() + remainingMs;
+    } else {
+      if (!updateClock()) return;
+      deadline.current = null;
+    }
     setIsPaused(!isPaused);
     track("meditation_paused", { paused: !isPaused });
   };
 
   const handleReset = () => {
+    deadline.current = null;
     setIsActive(false);
     setIsPaused(false);
-    setTimeLeft(duration * 60);
+    setRemainingMs(duration * 60000);
     track("meditation_reset");
   };
 
@@ -229,7 +211,11 @@ export function MeditationTimer({ className }: MeditationTimerProps) {
           </div>
           <Slider
             value={[duration]}
-            onValueChange={(value: number[]) => !isActive && setDuration(value[0])}
+            onValueChange={([minutes]) => {
+              if (isActive) return;
+              setDuration(minutes);
+              setRemainingMs(minutes * 60000);
+            }}
             min={1}
             max={60}
             step={1}
