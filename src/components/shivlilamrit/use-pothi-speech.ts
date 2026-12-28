@@ -42,6 +42,7 @@ export function usePothiSpeech(lines: string[], locale: ReaderLocale) {
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.src = "";
+      audioRef.current = null;
     }
     setPlaying(false);
     setActiveLine(null);
@@ -145,13 +146,15 @@ export function usePothiSpeech(lines: string[], locale: ReaderLocale) {
           const bytes = Uint8Array.from(atob(payload.base64), (char) => char.charCodeAt(0));
           const blob = new Blob([bytes], { type: payload.mime });
           const url = URL.createObjectURL(blob);
+          const audio = new Audio(url);
+          audioRef.current = audio;
           const release = () => {
             signal.removeEventListener("abort", release);
+            audio.onended = null;
+            audio.onerror = null;
             URL.revokeObjectURL(url);
           };
           signal.addEventListener("abort", release, { once: true });
-          const audio = new Audio(url);
-          audioRef.current = audio;
           const finish = (message: string) => {
             if (signal.aborted || audioRef.current !== audio) return;
             audioRef.current = null;
@@ -161,15 +164,17 @@ export function usePothiSpeech(lines: string[], locale: ReaderLocale) {
             setStatus(message);
           };
           audio.onended = () => finish("");
+          audio.onerror = () => finish("Playback stopped. Choose Listen to retry.");
           try {
             await audio.play();
           } catch (error) {
-            if (!signal.aborted) release();
+            if (signal.aborted || audioRef.current !== audio) return;
+            audioRef.current = null;
+            release();
             throw error;
           }
-          if (signal.aborted) return;
-          // play() only confirms startup. Decoding can fail later.
-          audio.onerror = () => finish("Playback stopped. Choose Listen to retry.");
+          // Playback may have already ended or failed while play() was pending.
+          if (signal.aborted || audioRef.current !== audio) return;
           setActiveLine(0);
           setStatus("Listening · Sarvam Marathi/Hindi voice");
           return;
