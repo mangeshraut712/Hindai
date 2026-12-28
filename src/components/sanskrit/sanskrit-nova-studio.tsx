@@ -13,6 +13,7 @@ import {
   Sparkles,
   Volume2,
 } from "lucide-react";
+import { useResultCopy } from "./use-result-copy";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { sanskritTracks } from "@/lib/sanskrit/tracks";
@@ -103,7 +104,8 @@ export function SanskritNovaStudio() {
     Array<{ input: string; output: string }>
   >([]);
   const [isTransliterating, setIsTransliterating] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const { copy, resetCopy, copied, copyDisabled, copyFailed, copyLabel } =
+    useResultCopy(transliterationResult);
 
   const activeMode = useMemo(
     () => modeLabels.find((item) => item.id === mode) || modeLabels[0],
@@ -182,7 +184,7 @@ export function SanskritNovaStudio() {
     if (!text || isTransliterating) return;
 
     setIsTransliterating(true);
-    setCopied(false);
+    resetCopy();
 
     try {
       const payload = runSanskritTool("transliterate", text) as {
@@ -209,13 +211,6 @@ export function SanskritNovaStudio() {
     }
   };
 
-  const copyTransliteration = async () => {
-    if (!transliterationResult) return;
-    await navigator.clipboard.writeText(transliterationResult);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1400);
-  };
-
   const speakTransliteration = () => {
     if (!transliterationResult || typeof window === "undefined" || !window.speechSynthesis) {
       return;
@@ -229,7 +224,7 @@ export function SanskritNovaStudio() {
   const clearTransliteration = () => {
     setTransliterationInput("");
     setTransliterationResult("");
-    setCopied(false);
+    resetCopy();
   };
 
   const useTransliterationInTutor = () => {
@@ -460,13 +455,9 @@ export function SanskritNovaStudio() {
                 )}
                 Transliterate
               </Button>
-              <Button
-                variant="outline"
-                onClick={copyTransliteration}
-                disabled={!transliterationResult}
-              >
+              <Button variant="outline" onClick={copy} aria-live="polite" disabled={copyDisabled}>
                 {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-                {copied ? "Copied" : "Copy"}
+                {copyLabel}
               </Button>
               <Button
                 variant="outline"
@@ -486,6 +477,11 @@ export function SanskritNovaStudio() {
               </Button>
             </div>
 
+            {copyFailed && (
+              <p role="alert" className="text-sm">
+                Could not copy. Select the output below and copy it manually, or try again.
+              </p>
+            )}
             <div className="border-border/60 bg-card/75 min-h-[140px] rounded-[24px] border p-5">
               <p className="text-muted-foreground text-xs font-medium tracking-[0.24em] uppercase">
                 IAST output
@@ -511,6 +507,7 @@ export function SanskritNovaStudio() {
                     type="button"
                     onClick={() => {
                       setTransliterationInput(item.input);
+                      resetCopy();
                       setTransliterationResult(item.output);
                     }}
                     className="border-border/60 bg-card/70 hover:bg-secondary/70 rounded-[16px] border px-4 py-3 text-left transition-colors"

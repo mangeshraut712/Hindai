@@ -13,6 +13,7 @@
         "e2e/shivlilamrit.spec.ts",
         "e2e/ai-guide-page.spec.ts",
         "e2e/dharma-guide.spec.ts",
+        "e2e/sanskrit-copy.spec.ts",
         "e2e/ganeshotsav.spec.ts",
         "e2e/stotras.spec.ts",
         "e2e/developer-agent.spec.ts"
