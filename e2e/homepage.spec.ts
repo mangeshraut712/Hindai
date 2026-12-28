@@ -392,3 +392,36 @@ test("removing a bookmark after an unseen change focuses the next title", async 
   await expect(books.first()).toHaveAttribute("aria-label", next!);
   await expect(books.first()).toBeFocused();
 });
+
+for (const failure of ["blocked", "quota"] as const) {
+  test(`homepage stays usable when welcome animation storage fails (${failure})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.addInitScript((failure) => {
+      const fail = () => {
+        Reflect.set(window, "splashStorageFailure", failure);
+        throw new DOMException(
+          "Session storage unavailable",
+          failure === "blocked" ? "SecurityError" : "QuotaExceededError"
+        );
+      };
+      if (failure === "blocked") {
+        Object.defineProperty(window, "sessionStorage", { get: fail });
+      } else {
+        const write = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (key, value) {
+          if (this === window.sessionStorage && key === "hindai.bootSplash.seen") fail();
+          write.call(this, key, value);
+        };
+      }
+    }, failure);
+    await page.goto("/");
+    await expect
+      .poll(() => page.evaluate(() => Reflect.get(window, "splashStorageFailure")))
+      .toBe(failure);
+    await expect(page.getByRole("main")).toBeVisible();
+    await expect(page.locator(".boot-splash-backdrop")).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  });
+}
