@@ -1,7 +1,11 @@
 import { test, expect } from "@playwright/test";
 
 test("ebook links retain the site prefix after client navigation", async ({ page, baseURL }) => {
+  await page.route("**/*", (route) =>
+    new URL(route.request().url()).hostname === "127.0.0.1" ? route.continue() : route.abort()
+  );
   const home = new URL(baseURL!);
+  expect(home.pathname).toBe("/Hindai/");
   const prefix = home.pathname.replace(/\/$/, "");
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto(home.href);
