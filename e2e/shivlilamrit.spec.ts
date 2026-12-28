@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { isHydrationMessage } from "./hydration-message";
 
 test.describe("Shivlilamrit ebook", () => {
   test("reads cover, contents, and adhyay stories as a simple document", async ({ page }) => {
@@ -115,10 +116,7 @@ test("opens a linked leaf without a hydration mismatch", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
-    if (
-      ["error", "warning"].includes(message.type()) &&
-      /hydrat|server rendered HTML|React error #418/i.test(message.text())
-    )
+    if (["error", "warning"].includes(message.type()) && isHydrationMessage(message.text()))
       errors.push(message.text());
   });
   await page.goto("/shivlilamrit/book?p=4");
