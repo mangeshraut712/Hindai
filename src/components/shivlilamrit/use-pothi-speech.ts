@@ -104,11 +104,12 @@ export function usePothiSpeech(lines: string[], locale: ReaderLocale) {
       speakNextBrowser(signal);
     };
     utterance.onerror = () => {
-      if (signal.aborted) {
-        return;
-      }
-      indexRef.current += 1;
-      speakNextBrowser(signal);
+      if (signal.aborted) return;
+      sessionRef.current?.abort();
+      clearKeepAlive();
+      setPlaying(false);
+      setActiveLine(null);
+      setStatus("Playback stopped. Choose Listen to retry.");
     };
     window.speechSynthesis.speak(utterance);
   }, []);

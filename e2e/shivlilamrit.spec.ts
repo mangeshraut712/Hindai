@@ -43,6 +43,41 @@ test("only the current Listen request can start browser recitation", async ({ pa
   expect(count).toBe("1");
 });
 
+test("a failed browser voice stops at the first line and allows retry", async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = window.fetch;
+    window.fetch = (input, init) =>
+      String(input).includes("/api/pothi/speak")
+        ? Promise.resolve(Response.json({}))
+        : original(input, init);
+    let count = 0;
+    Object.defineProperty(window, "SpeechSynthesisUtterance", { value: class {} });
+    Object.defineProperty(window, "speechSynthesis", {
+      value: {
+        getVoices: () => [{ lang: "mr-IN", name: "fixture" }],
+        cancel: () => {},
+        speak: (line: SpeechSynthesisUtterance) => {
+          document.body.dataset.readings = String(++count);
+          if (count === 1) {
+            queueMicrotask(() => line.onerror?.(new Event("error") as SpeechSynthesisErrorEvent));
+          } else {
+            line.onstart?.(new Event("start") as SpeechSynthesisEvent);
+          }
+        },
+      },
+    });
+  });
+  await page.goto("/shivlilamrit/book?p=1");
+  const listen = page.getByTestId("pothi-listen");
+  await listen.click();
+  await expect(page.getByText("Playback stopped. Choose Listen to retry.")).toBeVisible();
+  await expect(listen).toHaveText("Listen");
+  await expect(page.locator("body")).toHaveAttribute("data-readings", "1");
+  await listen.click();
+  await expect(page.getByText(/Listening 1\/.+fixture/)).toBeVisible();
+  await expect(page.locator("body")).toHaveAttribute("data-readings", "2");
+});
+
 test("a playback error after startup releases the recording and allows a retry", async ({
   page,
 }) => {
