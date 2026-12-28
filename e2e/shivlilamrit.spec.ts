@@ -139,3 +139,61 @@ test("arrow keys edit the jump query without turning the page", async ({ page })
   await page.keyboard.press("ArrowRight");
   await expect(page).toHaveURL(/[?&]p=5$/);
 });
+
+for (const method of ["getItem", "setItem"] as const) {
+  test(
+    "keeps unsaved reader edits after a temporary failure in " + method,
+    async ({ page, context }) => {
+      const key = "hindai:shivlilamrit-folio";
+      await page.goto("/shivlilamrit/book?p=4");
+      const other = await context.newPage();
+      await other.goto("/shivlilamrit/book?p=4");
+      await page.getByRole("button", { name: "Type", exact: true }).click();
+      await page.evaluate(
+        ({ method, key }) => {
+          const original = Reflect.get(Storage.prototype, method);
+          Reflect.set(
+            Storage.prototype,
+            method,
+            new Proxy(original, {
+              apply(target, storage, args) {
+                if (args[0] === key) {
+                  Reflect.set(Storage.prototype, method, original);
+                  throw new Error("Temporary failure");
+                }
+                return Reflect.apply(target, storage, args);
+              },
+            })
+          );
+        },
+        { method, key }
+      );
+      await page.getByRole("button", { name: "Sepia", exact: true }).click();
+      const paper = page.locator(".pothi-reader-paper").first();
+      await expect(paper).toHaveAttribute("data-theme", "sepia");
+      await other.evaluate(
+        (key) =>
+          localStorage.setItem(
+            key,
+            JSON.stringify({ font: 28, theme: "night", locale: "hi", viewMode: "one" })
+          ),
+        key
+      );
+      await page.getByTestId("pothi-view-mode").click();
+      await expect(page.getByTestId("pothi-view-mode")).toHaveText("One page");
+      const stored = await other.evaluate((key) => JSON.parse(localStorage.getItem(key)!), key);
+      expect(stored).toEqual({ font: 28, theme: "sepia", locale: "hi", viewMode: "two" });
+      await expect(paper).toHaveAttribute("data-theme", "sepia");
+      await other.evaluate(
+        (key) =>
+          localStorage.setItem(
+            key,
+            JSON.stringify({ font: 28, theme: "paper", locale: "hi", viewMode: "two" })
+          ),
+        key
+      );
+      await page.getByTestId("pothi-view-mode").click();
+      await expect(paper).toHaveAttribute("data-theme", "paper");
+    }
+  );
+}

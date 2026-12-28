@@ -98,16 +98,19 @@ export function PothiFolio({ initialPage }: { initialPage: number }) {
   const [page, setPage] = useState(initialPage);
   const [preferences, setPreferences] = useState(defaultPreferences);
   const { theme, locale, font, viewMode } = preferences;
+  const unsaved = useRef<Partial<ReaderPreferences>>({});
 
   function changePreference(change: Partial<ReaderPreferences>) {
     try {
       // Another tab may have changed a different setting since this reader opened.
-      const next = { ...readPreferences(), ...change };
+      // Retry only local edits that failed to persist, preserving unrelated changes from other tabs.
+      const next = { ...readPreferences(), ...unsaved.current, ...change };
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      unsaved.current = {};
       if (next.locale !== locale) stop();
       setPreferences(next);
     } catch {
-      // Keep earlier in-memory edits when storage is unavailable.
+      unsaved.current = { ...unsaved.current, ...change };
       if (change.locale && change.locale !== locale) stop();
       setPreferences((current) => ({ ...current, ...change }));
     }
