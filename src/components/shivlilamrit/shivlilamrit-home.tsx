@@ -39,7 +39,7 @@ export function ShivlilamritHome() {
                 Open the pothi
               </Link>
               <a
-                href={FREE_KATHASAR_PDF.hrefEn}
+                href={publicUrl(FREE_KATHASAR_PDF.hrefEn)}
                 download={FREE_KATHASAR_PDF.downloadEn}
                 className="theme-ink-cta theme-ink-cta-ghost"
                 data-testid="ebook-pdf-hero"

@@ -31,7 +31,7 @@
     "kaggle:pack": "python3 kaggle/gemma4-developer-agent/build_submission.py",
     "postinstall": "node scripts/react-doctor-install.js",
     "test:flows": "E2E_TELEMETRY_DISABLED=1 e2e run",
-    "test:flows:static": "HINDAI_E2E_STATIC=1 E2E_TELEMETRY_DISABLED=1 e2e run"
+    "test:flows:static": "playwright test --config playwright.pages.config.ts && HINDAI_E2E_STATIC=1 E2E_TELEMETRY_DISABLED=1 e2e run"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.14",

@@ -1,3 +1,4 @@
+import { publicUrl } from "@/lib/site";
 import {
   FREE_KATHASAR_PDF,
   PRINT_KATHASAR,
@@ -19,7 +20,7 @@ export function PrintBookShop({ compact = false }: { compact?: boolean }) {
         <ul className={`m-0 flex list-none flex-wrap gap-2 p-0 ${compact ? "mt-3" : "mt-5"}`}>
           <li>
             <a
-              href={FREE_KATHASAR_PDF.hrefEn}
+              href={publicUrl(FREE_KATHASAR_PDF.hrefEn)}
               download={FREE_KATHASAR_PDF.downloadEn}
               className="bg-primary text-primary-foreground inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold hover:opacity-95"
               data-testid="ebook-pdf-en"
@@ -29,7 +30,7 @@ export function PrintBookShop({ compact = false }: { compact?: boolean }) {
           </li>
           <li>
             <a
-              href={FREE_KATHASAR_PDF.hrefMr}
+              href={publicUrl(FREE_KATHASAR_PDF.hrefMr)}
               download={FREE_KATHASAR_PDF.downloadMr}
               className="border-border bg-background hover:bg-secondary inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium"
               data-testid="ebook-pdf-mr"
