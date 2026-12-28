@@ -11,9 +11,27 @@ import { formatDate } from "@/lib/format-date";
 
 type ReminderMap = Record<string, boolean>;
 
+const reminderKey = "hind-ai-festival-reminders";
+
+function readReminders(): ReminderMap {
+  const raw = window.localStorage.getItem(reminderKey);
+  if (raw === null) return {};
+  const value = JSON.parse(raw);
+  if (
+    !value ||
+    typeof value !== "object" ||
+    Array.isArray(value) ||
+    Object.values(value).some((entry) => typeof entry !== "boolean")
+  ) {
+    throw new Error("Invalid festival reminders");
+  }
+  return value;
+}
+
 export function FestivalReminders() {
   const [upcomingFestivals, setUpcomingFestivals] = useState<Festival[] | null>(null);
   const [reminders, setReminders] = useState<ReminderMap>({});
+  const [error, setError] = useState("");
   const [activeDialog, setActiveDialog] = useState<string | null>(null);
 
   useEffect(() => {
@@ -21,45 +39,35 @@ export function FestivalReminders() {
     const list = getUpcomingFestivals(4);
     setUpcomingFestivals(list);
 
-    // Read set reminders from localStorage
     try {
-      const stored = window.localStorage.getItem("hind-ai-festival-reminders");
-      if (stored) {
-        setReminders(JSON.parse(stored) as ReminderMap);
-      }
-    } catch (e) {
-      console.error("Failed to load reminders: ", e);
+      setReminders(readReminders());
+    } catch {
+      setError("Could not read your festival reminders. Check browser storage and reload.");
     }
   }, []);
 
-  const toggleReminder = (festivalId: string, festivalName: string) => {
-    const updated = {
-      ...reminders,
-      [festivalId]: !reminders[festivalId],
-    };
-    setReminders(updated);
-
+  const toggleReminder = (festivalId: string) => {
+    const desired = !reminders[festivalId];
     try {
-      window.localStorage.setItem("hind-ai-festival-reminders", JSON.stringify(updated));
-    } catch (e) {
-      console.error("Failed to save reminder: ", e);
+      const latest = readReminders();
+      if (Boolean(latest[festivalId]) === desired) {
+        setReminders(latest);
+        setError("");
+        return;
+      }
+      const updated = { ...latest, [festivalId]: desired };
+      window.localStorage.setItem(reminderKey, JSON.stringify(updated));
+      setReminders(updated);
+      setError("");
+    } catch {
+      setError("Could not save your festival reminder. Check browser storage and try again.");
+      return;
     }
 
     trackEvent("sadhana_goal_changed", {
       mantra_id: `reminder-${festivalId}`,
-      goal: updated[festivalId] ? 1 : 0, // 1 for set, 0 for unset
+      goal: desired ? 1 : 0,
     });
-
-    if (updated[festivalId] && "Notification" in window) {
-      Notification.requestPermission().then((permission) => {
-        if (permission === "granted") {
-          new Notification(`Reminder Set for ${festivalName}`, {
-            body: `We will remind you of puja vidhi and auspicious timings on ${festivalName}.`,
-            icon: "/favicon.ico",
-          });
-        }
-      });
-    }
   };
 
   const handleApplyMantra = (deityId: string, festivalName: string) => {
@@ -116,11 +124,17 @@ export function FestivalReminders() {
           </CardTitle>
         </div>
         <CardDescription>
-          Align your daily japa with upcoming solar and lunar holy days.
+          Align your daily japa with upcoming solar and lunar holy days. Reminders are marked here
+          in this browser only. No automatic alerts are sent.
         </CardDescription>
       </CardHeader>
 
       <CardContent className="p-6">
+        {error && (
+          <p role="alert" className="text-destructive mb-3 text-sm">
+            {error}
+          </p>
+        )}
         {upcomingFestivals.length === 0 ? (
           <p className="text-muted-foreground text-sm leading-6">
             No upcoming festivals are in the calendar yet. Check your local panchang for the next
@@ -163,7 +177,9 @@ export function FestivalReminders() {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => toggleReminder(fest.id, fest.name)}
+                        aria-pressed={hasReminder}
+                        aria-label={`${hasReminder ? "Reminder On" : "Set Reminder"} for ${fest.name}`}
+                        onClick={() => toggleReminder(fest.id)}
                         className={`h-8 rounded-xl px-3 text-xs ${
                           hasReminder ? "border-primary/40 bg-primary/10 text-primary" : ""
                         }`}
