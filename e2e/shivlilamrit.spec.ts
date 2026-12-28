@@ -78,6 +78,9 @@ test("changing page layout preserves newer reading preferences from another tab"
       page.evaluate(() => JSON.parse(localStorage.getItem("hindai:shivlilamrit-folio") || "{}"))
     )
     .toEqual({ ...newer, viewMode: "two" });
+  const paper = page.locator(".pothi-reader-paper");
+  await expect(paper).toHaveAttribute("data-theme", "sepia");
+  await expect(paper.locator(":scope > div")).toHaveCSS("font-size", "28px");
 });
 
 for (const method of ["getItem", "setItem"]) {
@@ -111,6 +114,13 @@ for (const method of ["getItem", "setItem"]) {
 test("opens a linked leaf without a hydration mismatch", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (
+      ["error", "warning"].includes(message.type()) &&
+      /hydrat|server rendered HTML|React error #418/i.test(message.text())
+    )
+      errors.push(message.text());
+  });
   await page.goto("/shivlilamrit/book?p=4");
   await expect(page.getByRole("heading", { name: "फलश्रुती", exact: true })).toBeVisible();
   expect(errors).toEqual([]);

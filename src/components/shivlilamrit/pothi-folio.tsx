@@ -100,13 +100,16 @@ export function PothiFolio({ initialPage }: { initialPage: number }) {
   const { theme, locale, font, viewMode } = preferences;
 
   function changePreference(change: Partial<ReaderPreferences>) {
-    setPreferences((current) => ({ ...current, ...change }));
     try {
       // Another tab may have changed a different setting since this reader opened.
-      const latest = readPreferences();
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...latest, ...change }));
+      const next = { ...readPreferences(), ...change };
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      if (next.locale !== locale) stop();
+      setPreferences(next);
     } catch {
-      // Keep the control usable in memory when storage is unavailable.
+      // Keep earlier in-memory edits when storage is unavailable.
+      if (change.locale && change.locale !== locale) stop();
+      setPreferences((current) => ({ ...current, ...change }));
     }
   }
 
@@ -316,7 +319,6 @@ export function PothiFolio({ initialPage }: { initialPage: number }) {
                 size="sm"
                 variant={locale === item ? "default" : "outline"}
                 onClick={() => {
-                  stop();
                   changePreference({ locale: item });
                 }}
               >
