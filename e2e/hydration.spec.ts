@@ -72,3 +72,25 @@ for (const operation of ["getItem", "setItem"] as const) {
     expect(errors.filter((message) => message.includes("Language storage blocked"))).toEqual([]);
   });
 }
+
+test("language choices stay in view after scrolling to the Sanskrit tools", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/sanskrit-tools");
+  const trigger = page
+    .locator("header")
+    .first()
+    .getByRole("button", { name: "Marathi", exact: true });
+  await expect(trigger).toBeVisible();
+  await page.evaluate(() => window.scrollTo({ top: 550, behavior: "instant" }));
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(200);
+  await trigger.click();
+  const hindi = page.getByRole("menuitem", { name: "Hindi", exact: true });
+  await expect(hindi).toBeInViewport();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await hindi.click();
+  await expect(
+    page.locator("header").first().getByRole("button", { name: "Hindi", exact: true })
+  ).toBeVisible();
+});

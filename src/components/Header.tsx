@@ -221,7 +221,7 @@ function LanguageMenu({
   setLanguage: (language: Language) => void;
 }) {
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <Button
           variant="outline"
