@@ -10,6 +10,7 @@
       "id": 2,
       "files": [
         "e2e/production.spec.ts",
+        "e2e/guide-copy.spec.ts",
         "e2e/shivlilamrit.spec.ts",
         "e2e/ai-guide-page.spec.ts",
         "e2e/dharma-guide.spec.ts",

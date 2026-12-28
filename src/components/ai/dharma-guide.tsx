@@ -6,8 +6,6 @@ import {
   Send,
   Sparkles,
   BookOpen,
-  Copy,
-  Check,
   Loader2,
   RefreshCw,
   Heart,
@@ -16,6 +14,7 @@ import {
   Sun,
   Moon,
 } from "lucide-react";
+import { ReplyCopy } from "./reply-copy";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
@@ -53,10 +52,11 @@ export function DharmaGuide() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [showQuickGuides, setShowQuickGuides] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const activeReply = useRef<AbortController | null>(null);
+
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const scrollToBottom = () => {
@@ -80,12 +80,15 @@ export function DharmaGuide() {
 
     setMessages((prev) => [...prev, userMessage]);
     setInput("");
+    const controller = new AbortController();
+    activeReply.current = controller;
     setIsLoading(true);
     setShowQuickGuides(false);
 
     try {
       const response = await appFetch("/api/ai/dharma", {
         method: "POST",
+        signal: controller.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           query,
@@ -96,6 +99,7 @@ export function DharmaGuide() {
         }),
       });
 
+      if (controller.signal.aborted) return;
       if (!response.ok) {
         throw new Error("Failed to get response");
       }
@@ -112,6 +116,7 @@ export function DharmaGuide() {
 
       if (response.body) {
         for await (const content of readSseContent(response.body)) {
+          if (controller.signal.aborted) return;
           assistantContent += content;
           setMessages((prev) => {
             const updated = [...prev];
@@ -124,8 +129,9 @@ export function DharmaGuide() {
         }
       }
 
-      triggerHapticOnSuccess();
+      if (!controller.signal.aborted) triggerHapticOnSuccess();
     } catch (error) {
+      if (controller.signal.aborted) return;
       console.error("Error:", error);
       setMessages((prev) => [
         ...prev,
@@ -136,7 +142,10 @@ export function DharmaGuide() {
         },
       ]);
     } finally {
-      setIsLoading(false);
+      if (activeReply.current === controller) {
+        activeReply.current = null;
+        setIsLoading(false);
+      }
     }
   };
 
@@ -145,16 +154,11 @@ export function DharmaGuide() {
     void handleSend(guide);
   };
 
-  const copyMessage = async (content: string, index: number) => {
-    triggerHapticOnPress();
-    await navigator.clipboard.writeText(content);
-    setCopiedIndex(index);
-    triggerHapticOnSuccess();
-    setTimeout(() => setCopiedIndex(null), 2000);
-  };
-
   const clearConversation = () => {
     triggerHapticOnPress();
+    activeReply.current?.abort();
+    activeReply.current = null;
+    setIsLoading(false);
     setMessages([]);
     setShowQuickGuides(true);
     setSelectedCategory(null);
@@ -317,24 +321,15 @@ export function DharmaGuide() {
                           </p>
                         ))}
                       </div>
-                      <div className="mt-2 flex items-center justify-between gap-2">
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                         <span className="text-xs opacity-60">
                           {message.timestamp.toLocaleTimeString()}
                         </span>
-                        {message.role === "assistant" && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-6 px-2"
-                            onClick={() => copyMessage(message.content, index)}
-                          >
-                            {copiedIndex === index ? (
-                              <Check className="size-3" />
-                            ) : (
-                              <Copy className="size-3" />
-                            )}
-                          </Button>
-                        )}
+                        {message.role === "assistant" &&
+                          message.content.trim() &&
+                          !(isLoading && index === messages.length - 1) && (
+                            <ReplyCopy content={message.content} />
+                          )}
                       </div>
                     </div>
                   </motion.div>

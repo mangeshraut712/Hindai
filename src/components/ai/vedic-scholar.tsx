@@ -3,17 +3,8 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  Send,
-  Sparkles,
-  BookOpen,
-  Copy,
-  Check,
-  Loader2,
-  RefreshCw,
-  ChevronDown,
-  ChevronUp,
-} from "lucide-react";
+import { Send, Sparkles, BookOpen, Loader2, RefreshCw, ChevronDown, ChevronUp } from "lucide-react";
+import { ReplyCopy } from "./reply-copy";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
@@ -46,9 +37,10 @@ export function VedicScholar() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [showQuickQuestions, setShowQuickQuestions] = useState(true);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const activeReply = useRef<AbortController | null>(null);
+
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const handledInitialQueryRef = useRef(false);
 
@@ -79,12 +71,15 @@ export function VedicScholar() {
 
       setMessages((prev) => [...prev, userMessage]);
       setInput("");
+      const controller = new AbortController();
+      activeReply.current = controller;
       setIsLoading(true);
       setShowQuickQuestions(false);
 
       try {
         const response = await appFetch("/api/ai/chat", {
           method: "POST",
+          signal: controller.signal,
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             messages: [...messages, userMessage].map((m, index, all) => ({
@@ -98,6 +93,7 @@ export function VedicScholar() {
           }),
         });
 
+        if (controller.signal.aborted) return;
         if (!response.ok) {
           throw new Error("Failed to get response");
         }
@@ -115,6 +111,7 @@ export function VedicScholar() {
 
         if (response.body) {
           for await (const content of readSseContent(response.body)) {
+            if (controller.signal.aborted) return;
             assistantContent += content;
             setMessages((prev) => {
               const updated = [...prev];
@@ -127,8 +124,9 @@ export function VedicScholar() {
           }
         }
 
-        triggerHapticOnSuccess();
+        if (!controller.signal.aborted) triggerHapticOnSuccess();
       } catch (error) {
+        if (controller.signal.aborted) return;
         console.error("Error:", error);
         setMessages((prev) => [
           ...prev,
@@ -139,7 +137,10 @@ export function VedicScholar() {
           },
         ]);
       } finally {
-        setIsLoading(false);
+        if (activeReply.current === controller) {
+          activeReply.current = null;
+          setIsLoading(false);
+        }
       }
     },
     [input, isLoading, messages, router]
@@ -163,16 +164,11 @@ export function VedicScholar() {
     handleSend(question);
   };
 
-  const copyMessage = async (content: string, index: number) => {
-    triggerHapticOnPress();
-    await navigator.clipboard.writeText(content);
-    setCopiedIndex(index);
-    triggerHapticOnSuccess();
-    setTimeout(() => setCopiedIndex(null), 2000);
-  };
-
   const clearConversation = () => {
     triggerHapticOnPress();
+    activeReply.current?.abort();
+    activeReply.current = null;
+    setIsLoading(false);
     setMessages([]);
     setShowQuickQuestions(true);
   };
@@ -318,24 +314,15 @@ export function VedicScholar() {
                           </p>
                         ))}
                       </div>
-                      <div className="mt-2 flex items-center justify-between gap-2">
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                         <span className="text-xs opacity-60">
                           {message.timestamp.toLocaleTimeString()}
                         </span>
-                        {message.role === "assistant" && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-6 px-2"
-                            onClick={() => copyMessage(message.content, index)}
-                          >
-                            {copiedIndex === index ? (
-                              <Check className="size-3" />
-                            ) : (
-                              <Copy className="size-3" />
-                            )}
-                          </Button>
-                        )}
+                        {message.role === "assistant" &&
+                          message.content.trim() &&
+                          !(isLoading && index === messages.length - 1) && (
+                            <ReplyCopy content={message.content} />
+                          )}
                       </div>
                     </div>
                   </motion.div>
