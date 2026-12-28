@@ -16,7 +16,7 @@ const getSpeechSupport = () => {
 const getServerSupport = () => false;
 
 interface VoiceSearchProps {
-  onResult: (transcript: string) => void;
+  onResult?: (transcript: string) => void;
   placeholder?: string;
   className?: string;
 }
@@ -27,19 +27,23 @@ export function VoiceSearch({
   className,
 }: VoiceSearchProps) {
   const [isListening, setIsListening] = useState(false);
-  const [transcript, setTranscript] = useState("");
   const isSupported = useSyncExternalStore(emptySubscribe, getSpeechSupport, getServerSupport);
+  const active = useRef(false);
+  const [notice, setNotice] = useState("");
   const recognitionRef = useRef<any>(null);
 
   useEffect(() => {
-    // Check if speech recognition is supported
+    if (!onResult) {
+      setIsListening(false);
+      return;
+    }
     if (isSupported) {
       // Initialize speech recognition
       const recognition = new (window.webkitSpeechRecognition || window.SpeechRecognition)();
 
       recognition.continuous = false;
       recognition.interimResults = true;
-      recognition.lang = "en-IN,en-US"; // Support English with Indian accent
+      recognition.lang = "en-IN";
 
       recognition.onstart = () => {
         setIsListening(true);
@@ -55,23 +59,27 @@ export function VoiceSearch({
           }
         }
 
+        finalTranscript = finalTranscript.trim();
         if (finalTranscript) {
-          setTranscript(finalTranscript);
           onResult(finalTranscript);
           track("voice_search_result", {
-            transcript: finalTranscript,
             length: finalTranscript.length,
           });
         }
       };
 
       recognition.onerror = (event: any) => {
-        // Speech recognition error tracked
+        if (event.error === "no-speech") {
+          setNotice("No speech detected. Try again.");
+        } else if (event.error !== "aborted") {
+          setNotice("Voice unavailable. Try text search.");
+        }
         track("voice_search_error", { error: event.error });
         setIsListening(false);
       };
 
       recognition.onend = () => {
+        active.current = false;
         setIsListening(false);
       };
 
@@ -79,8 +87,13 @@ export function VoiceSearch({
     }
 
     return () => {
-      if (recognitionRef.current) {
-        recognitionRef.current.stop();
+      const recognition = recognitionRef.current;
+      if (recognition) {
+        // Manual search and unmount retire this session, including queued results.
+        recognitionRef.current = null;
+        recognition.onresult = recognition.onstart = recognition.onerror = recognition.onend = null;
+        if (active.current) recognition.abort();
+        active.current = false;
       }
     };
   }, [onResult, isSupported]);
@@ -90,9 +103,16 @@ export function VoiceSearch({
 
     if (isListening) {
       recognitionRef.current.stop();
-    } else {
-      setTranscript("");
-      recognitionRef.current.start();
+    } else if (!active.current) {
+      // start() can return before the browser delivers onstart.
+      active.current = true;
+      setNotice("");
+      try {
+        recognitionRef.current.start();
+      } catch {
+        active.current = false;
+        setNotice("Voice unavailable. Try text search.");
+      }
     }
   };
 
@@ -125,12 +145,7 @@ export function VoiceSearch({
         )}
         <span className="hidden sm:inline">{isListening ? "Listening..." : "Voice"}</span>
       </Button>
-
-      {transcript && (
-        <div className="text-muted-foreground max-w-xs truncate text-sm" title={transcript}>
-          &ldquo;{transcript}&rdquo;
-        </div>
-      )}
+      {notice && <span role="status">{notice}</span>}
     </div>
   );
 }

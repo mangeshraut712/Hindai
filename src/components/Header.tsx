@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -178,7 +178,7 @@ function HeaderActions({
   setLanguage: (language: Language) => void;
   onSearch: () => void;
   onThemeToggle: () => void;
-  onVoiceSearch: () => void;
+  onVoiceSearch?: (transcript: string) => void;
   isOpen: boolean;
   setIsOpen: (open: boolean) => void;
   isActive: (href: string) => boolean;
@@ -450,7 +450,14 @@ export function Header() {
   const { setTheme, resolvedTheme } = useTheme();
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  // null means closed. An empty string opens the ordinary keyboard search.
+  const [search, setSearch] = useState<string | null>(null);
+  const openVoiceSearch = useCallback((transcript: string) => {
+    setSearch((current) => current ?? transcript);
+  }, []);
+  const setSearchOpen = useCallback((open: boolean) => {
+    setSearch((current) => (open ? (current ?? "") : null));
+  }, []);
   const { language, setLanguage } = useLanguage();
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
@@ -466,15 +473,15 @@ export function Header() {
         <HeaderActions
           language={language}
           setLanguage={setLanguage}
-          onSearch={() => setIsSearchOpen(true)}
+          onSearch={() => setSearchOpen(true)}
           onThemeToggle={handleThemeToggle}
-          onVoiceSearch={() => setIsSearchOpen(true)}
+          onVoiceSearch={search === null ? openVoiceSearch : undefined}
           isOpen={isOpen}
           setIsOpen={setIsOpen}
           isActive={isActive}
         />
       </div>
-      <SearchDialog open={isSearchOpen} onOpenChange={setIsSearchOpen} />
+      <SearchDialog open={search !== null} voiceQuery={search ?? ""} onOpenChange={setSearchOpen} />
     </header>
   );
 }

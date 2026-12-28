@@ -7,6 +7,7 @@ import { createElement, type ComponentType, type ReactNode } from "react";
 
 afterEach(() => {
   cleanup();
+  destinations.length = 0;
 });
 
 function wait(ms: number) {
@@ -93,4 +94,21 @@ test("accepting an input method candidate keeps the library search open", async 
   assert.deepEqual(destinations, ["/shiva-purana"]);
   fireEvent.keyDown(document, { key: "k", ctrlKey: true });
   assert.deepEqual(changes, [false, true]);
+});
+
+test("clearing a voice result returns focus and prevents Enter from opening the old match", async () => {
+  const { SearchDialog } = await import("./search");
+  const changes: boolean[] = [];
+  render(<SearchDialog open voiceQuery="shivpuran" onOpenChange={(open) => changes.push(open)} />);
+  const input = screen.getByLabelText<HTMLInputElement>("Search the library");
+  assert.equal(input.value, "shivpuran");
+
+  const clear = screen.getByRole("button", { name: "Clear search" });
+  clear.focus();
+  fireEvent.click(clear);
+  assert.equal(document.activeElement === input, true);
+  assert.equal(input.value, "");
+  fireEvent.keyDown(input, { key: "Enter" });
+  assert.deepEqual(destinations, []);
+  assert.deepEqual(changes, []);
 });
