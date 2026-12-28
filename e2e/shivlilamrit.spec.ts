@@ -1,6 +1,161 @@
 import { test, expect } from "@playwright/test";
 import { isHydrationMessage } from "./hydration-message";
 
+test("only the current Listen request can start browser recitation", async ({ page }) => {
+  await page.addInitScript(() => {
+    const pending: (() => void)[] = [];
+    const original = window.fetch;
+    window.fetch = (input, init) => {
+      if (!String(input).includes("/api/pothi/speak")) return original(input, init);
+      return new Promise((resolve) => {
+        pending.push(() => resolve(Response.json({})));
+        document.body.dataset.requests = String(pending.length);
+      });
+    };
+    window.addEventListener("finish-voice", (event) =>
+      pending[(event as CustomEvent<number>).detail]()
+    );
+    let count = 0;
+    Object.defineProperty(window, "speechSynthesis", {
+      value: {
+        getVoices: () => [{ lang: "mr-IN", name: "fixture" }],
+        cancel: () => {},
+        speak: () => {
+          document.body.dataset.readings = String(++count);
+        },
+      },
+    });
+    Object.defineProperty(window, "SpeechSynthesisUtterance", { value: class {} });
+  });
+  await page.goto("/shivlilamrit/book?p=1");
+  const listen = page.getByTestId("pothi-listen");
+  await listen.click();
+  await expect(page.locator("body")).toHaveAttribute("data-requests", "1");
+  await listen.click();
+  await listen.click();
+  await expect(page.locator("body")).toHaveAttribute("data-requests", "2");
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("finish-voice", { detail: 1 })));
+  await expect(page.locator("body")).toHaveAttribute("data-readings", "1");
+  const count = await page.evaluate(async () => {
+    window.dispatchEvent(new CustomEvent("finish-voice", { detail: 0 }));
+    await new Promise(requestAnimationFrame);
+    return document.body.dataset.readings;
+  });
+  expect(count).toBe("1");
+});
+
+test("a failed browser voice stops at the first line and allows retry", async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = window.fetch;
+    window.fetch = (input, init) =>
+      String(input).includes("/api/pothi/speak")
+        ? Promise.resolve(Response.json({}))
+        : original(input, init);
+    let count = 0;
+    Object.defineProperty(window, "SpeechSynthesisUtterance", { value: class {} });
+    Object.defineProperty(window, "speechSynthesis", {
+      value: {
+        getVoices: () => [{ lang: "mr-IN", name: "fixture" }],
+        cancel: () => {},
+        speak: (line: SpeechSynthesisUtterance) => {
+          document.body.dataset.readings = String(++count);
+          if (count === 1) {
+            queueMicrotask(() => line.onerror?.(new Event("error") as SpeechSynthesisErrorEvent));
+          } else {
+            line.onstart?.(new Event("start") as SpeechSynthesisEvent);
+          }
+        },
+      },
+    });
+  });
+  await page.goto("/shivlilamrit/book?p=1");
+  const listen = page.getByTestId("pothi-listen");
+  await listen.click();
+  await expect(page.getByText("Playback stopped. Choose Listen to retry.")).toBeVisible();
+  await expect(listen).toHaveText("Listen");
+  await expect(page.locator("body")).toHaveAttribute("data-readings", "1");
+  await listen.click();
+  await expect(page.getByText(/Listening 1\/.+fixture/)).toBeVisible();
+  await expect(page.locator("body")).toHaveAttribute("data-readings", "2");
+});
+
+test("a playback error after startup releases the recording and allows a retry", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const original = window.fetch;
+    window.fetch = (input, init) =>
+      String(input).includes("/api/pothi/speak")
+        ? Promise.resolve(Response.json({ base64: "AAAA", mime: "audio/wav" }))
+        : original(input, init);
+    const revoke = URL.revokeObjectURL.bind(URL);
+    URL.revokeObjectURL = (url) => {
+      revoke(url);
+      if (url === document.body.dataset.recording) document.body.dataset.released = "yes";
+    };
+    window.Audio = function (src?: string) {
+      const audio = document.createElement("audio");
+      audio.play = async () => {
+        document.body.dataset.recording = src;
+        window.addEventListener("decode-failed", () => audio.dispatchEvent(new Event("error")), {
+          once: true,
+        });
+      };
+      return audio;
+    } as unknown as typeof Audio;
+  });
+  await page.goto("/shivlilamrit/book?p=1");
+  const listen = page.getByTestId("pothi-listen");
+  await listen.click();
+  const status = page.getByText(/Listening · Sarvam/);
+  await expect(status).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event("decode-failed")));
+  await expect(listen).toHaveText("Listen");
+  await expect(page.locator("body")).toHaveAttribute("data-released", "yes");
+  await expect(page.getByText(/Choose Listen to retry/)).toBeVisible();
+  await listen.click();
+  await expect(status).toBeVisible();
+});
+
+for (const outcome of ["rejected audio", "early audio error"]) {
+  test(`${outcome} releases the recording exactly once before a retry`, async ({ page }) => {
+    await page.addInitScript((failure) => {
+      const original = window.fetch;
+      window.fetch = (input, init) =>
+        String(input).includes("/api/pothi/speak")
+          ? Promise.resolve(Response.json({ base64: "AAAA", mime: "audio/wav" }))
+          : original(input, init);
+      Reflect.deleteProperty(window, "speechSynthesis");
+      const revoke = URL.revokeObjectURL.bind(URL);
+      let attempts = 0;
+      let releases = 0;
+      URL.revokeObjectURL = (url) => {
+        revoke(url);
+        if (url === document.body.dataset.recording)
+          document.body.dataset.releases = String(++releases);
+      };
+      window.Audio = function (src?: string) {
+        const audio = document.createElement("audio");
+        audio.play = async () => {
+          if (++attempts > 1) return;
+          document.body.dataset.recording = src;
+          if (failure === "rejected audio") throw new Error("Playback refused");
+          audio.dispatchEvent(new Event("error"));
+        };
+        return audio;
+      } as unknown as typeof Audio;
+    }, outcome);
+    await page.goto("/shivlilamrit/book?p=1");
+    const listen = page.getByTestId("pothi-listen");
+    await listen.click();
+    await expect(page.locator("body")).toHaveAttribute("data-releases", "1");
+    await expect(listen).toHaveText("Listen");
+    await listen.click();
+    await expect(page.getByText(/Listening · Sarvam/)).toBeVisible();
+    await expect(page.locator("body")).toHaveAttribute("data-releases", "1");
+  });
+}
+
 test.describe("Shivlilamrit ebook", () => {
   test("reads cover, contents, and adhyay stories as a simple document", async ({ page }) => {
     await page.goto("/shivlilamrit");
