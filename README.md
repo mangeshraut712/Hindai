@@ -216,7 +216,7 @@ Hosting moved off paused Vercel onto **GitHub Pages + Cloudflare Worker** (2026)
 - **Meditation Timer**: Built-in meditation timer with breathing guidance
 - **Sanskrit Learning**: Flashcards, spaced repetition, and guided tracks
 - **Panchanga**: Hindu calendar with festivals and auspicious dates
-- **I18n Support**: Internationalization for multiple languages
+- **I18n Support**: Internationalization for multiple languages. If browser storage is unavailable, the language menu still works for the current page. Choosing a language again retries saving the preference.
 
 ---
 
