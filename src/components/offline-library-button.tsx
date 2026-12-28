@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 
 type Progress = {
@@ -16,6 +16,8 @@ export function OfflineLibraryButton() {
   const [supported, setSupported] = useState(false);
   const [progress, setProgress] = useState<Progress | null>(null);
 
+  const startup = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   useEffect(() => {
     setSupported("serviceWorker" in navigator && process.env.NODE_ENV === "production");
     const onMessage = (event: MessageEvent) => {
@@ -24,17 +26,51 @@ export function OfflineLibraryButton() {
       }
     };
     navigator.serviceWorker?.addEventListener("message", onMessage);
-    return () => navigator.serviceWorker?.removeEventListener("message", onMessage);
+    return () => {
+      navigator.serviceWorker?.removeEventListener("message", onMessage);
+      if (startup.current !== null) clearTimeout(startup.current);
+      startup.current = null;
+    };
   }, []);
 
   const save = async () => {
+    if (startup.current !== null) return;
+    setProgress({ saved: 0, failed: 0, total: 0, done: false });
+
+    // ServiceWorkerContainer.ready can stay pending forever after a failed install.
+    // Only the current attempt may start a download, even if activation arrives late.
+    const fail = () => {
+      if (startup.current !== timer) return;
+      clearTimeout(timer);
+      startup.current = null;
+      setProgress({
+        saved: 0,
+        failed: 0,
+        total: 0,
+        done: true,
+        error: "The offline reader could not start. Check your connection and try again.",
+      });
+    };
+    const timer = setTimeout(fail, 15000);
+    startup.current = timer;
     try {
-      setProgress({ saved: 0, failed: 0, total: 0, done: false });
-      const registration = await navigator.serviceWorker.ready;
-      if (!registration.active) throw new Error("The offline reader is not ready yet.");
+      const workers = navigator.serviceWorker;
+      const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+      const scope = new URL(base + "/", window.location.origin);
+      let registration = await workers.getRegistration(scope.href);
+      if (startup.current !== timer) return;
+      if (registration?.scope !== scope.href || !registration.active) {
+        registration = await workers.register(base + "/sw.js");
+      }
+      if (startup.current !== timer) return;
+      if (!registration.active) registration = await workers.ready;
+      if (startup.current !== timer) return;
+      if (registration.scope !== scope.href || !registration.active) return fail();
       registration.active.postMessage({ type: "SAVE_OFFLINE_LIBRARY" });
-    } catch (error) {
-      setProgress({ saved: 0, failed: 0, total: 0, done: true, error: String(error) });
+      clearTimeout(timer);
+      startup.current = null;
+    } catch {
+      fail();
     }
   };
 
