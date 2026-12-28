@@ -27,6 +27,7 @@
         "e2e/hydration.spec.ts",
         "e2e/haripaat.spec.ts",
         "e2e/homepage.spec.ts",
+        "e2e/study-path-progress.spec.ts",
         "e2e/tirtha.spec.ts",
         "e2e/durga-saptashati.spec.ts",
         "e2e/harivijay.spec.ts",

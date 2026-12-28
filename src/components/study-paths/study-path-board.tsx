@@ -6,7 +6,6 @@ import { Bookmark, CheckCircle2, Download, GraduationCap, Share2, Users } from "
 import { Button } from "@/components/ui/button";
 import { publicUrl } from "@/lib/site";
 import { studyPaths } from "@/lib/study-paths";
-import { getLocalStorageItem, setLocalStorageItem } from "@/lib/utils";
 
 const STORAGE_KEY = "hindai.study-path-progress";
 
@@ -18,19 +17,53 @@ type SavedState = Record<
   }
 >;
 
+function readProgress(): SavedState {
+  const state = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}");
+  if (
+    !state ||
+    typeof state !== "object" ||
+    Array.isArray(state) ||
+    !Object.values(state as SavedState).every(
+      (entry) => entry && typeof entry.saved === "boolean" && Array.isArray(entry.completedStepIds)
+    )
+  ) {
+    throw new Error("Invalid study path progress");
+  }
+  return state;
+}
+
 export function StudyPathBoard() {
   const [savedState, setSavedState] = useState<SavedState>({});
+  const [failedPath, setFailedPath] = useState<string | null>(null);
 
   useEffect(() => {
-    const saved = getLocalStorageItem<SavedState>(STORAGE_KEY);
-    if (saved) {
-      setSavedState(saved);
+    function refresh(event?: StorageEvent) {
+      if (event && event.key !== null && event.key !== STORAGE_KEY) return;
+      try {
+        setSavedState(readProgress());
+        // A refreshed control can now perform the opposite action.
+        setFailedPath(null);
+      } catch {
+        // Keep the last readable state. A failed edit reports the problem on its card.
+      }
     }
+    refresh();
+    window.addEventListener("storage", refresh);
+    return () => window.removeEventListener("storage", refresh);
   }, []);
 
-  const persist = (next: SavedState) => {
-    setSavedState(next);
-    setLocalStorageItem(STORAGE_KEY, next);
+  const persist = (id: string, update: (current: SavedState[string]) => SavedState[string]) => {
+    try {
+      // Another tab may have saved before its storage event reaches this page.
+      const latest = readProgress();
+      const current = latest[id] ?? { saved: false, completedStepIds: [] };
+      const next = { ...latest, [id]: update(current) };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      setSavedState(next);
+      setFailedPath(null);
+    } catch {
+      setFailedPath(id);
+    }
   };
 
   const sharePath = async (pathId: string) => {
@@ -71,11 +104,13 @@ export function StudyPathBoard() {
           saved: false,
           completedStepIds: [],
         };
+        const completedStepIds = new Set(state.completedStepIds);
+        const completed = path.steps.filter((step) => completedStepIds.has(step.id));
         return {
           ...path,
           saved: state.saved,
-          completedStepIds: state.completedStepIds,
-          progress: Math.round((state.completedStepIds.length / path.steps.length) * 100),
+          completedStepIds,
+          progress: Math.round((completed.length / path.steps.length) * 100),
         };
       }),
     [savedState]
@@ -103,13 +138,7 @@ export function StudyPathBoard() {
                     variant={path.saved ? "premium" : "outline"}
                     size="sm"
                     onClick={() =>
-                      persist({
-                        ...savedState,
-                        [path.id]: {
-                          saved: !path.saved,
-                          completedStepIds: path.completedStepIds,
-                        },
-                      })
+                      persist(path.id, (current) => ({ ...current, saved: !path.saved }))
                     }
                   >
                     <Bookmark className="size-4" />
@@ -126,6 +155,11 @@ export function StudyPathBoard() {
                 </div>
               </div>
 
+              {failedPath === path.id && (
+                <p role="alert" className="mt-3 text-sm">
+                  Could not save this change. Check browser storage and try again.
+                </p>
+              )}
               <p className="text-muted-foreground mt-5 text-[11px] tracking-[0.28em] uppercase">
                 {path.audience} • {path.duration}
               </p>
@@ -141,7 +175,7 @@ export function StudyPathBoard() {
 
               <div className="mt-6 space-y-3">
                 {path.steps.map((step) => {
-                  const completed = path.completedStepIds.includes(step.id);
+                  const completed = path.completedStepIds.has(step.id);
                   return (
                     <div
                       key={step.id}
@@ -164,16 +198,11 @@ export function StudyPathBoard() {
                           variant={completed ? "secondary" : "ghost"}
                           size="sm"
                           onClick={() => {
-                            const nextCompleted = completed
-                              ? path.completedStepIds.filter((id) => id !== step.id)
-                              : [...path.completedStepIds, step.id];
-
-                            persist({
-                              ...savedState,
-                              [path.id]: {
-                                saved: path.saved,
-                                completedStepIds: nextCompleted,
-                              },
+                            persist(path.id, (current) => {
+                              const ids = new Set(current.completedStepIds);
+                              if (completed) ids.delete(step.id);
+                              else ids.add(step.id);
+                              return { ...current, completedStepIds: [...ids] };
                             });
                           }}
                         >
