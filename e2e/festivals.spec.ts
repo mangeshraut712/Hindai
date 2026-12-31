@@ -5,6 +5,9 @@ test.describe("Festival encyclopedia", () => {
     await page.goto("/festivals");
     await expect(page.getByRole("heading", { name: /Hindu festivals with origin/i })).toBeVisible();
     await expect(page.getByRole("heading", { name: /Month by month/i })).toBeVisible();
+    const march = page.locator("#march");
+    await expect(march.getByRole("link", { name: /Maha Shivaratri/i })).toContainText("2027");
+    await expect(page.locator("#february").getByText("Maha Shivaratri")).toHaveCount(0);
     await expect(page.getByRole("link", { name: /Onam/i }).first()).toBeVisible();
     await expect(page.getByRole("link", { name: /Chhath Puja/i }).first()).toBeVisible();
     await page
