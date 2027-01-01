@@ -182,6 +182,8 @@ Examples:
 
 ## ✅ Pull Request Process
 
+The repository owner may push tested changes directly to `main` or merge an owner-authored PR without approval. The review steps below apply to external contributions.
+
 1. **Sync with `main`** — rebase or merge before opening the PR.
 2. **Run all checks** locally:
    ```bash
@@ -195,7 +197,7 @@ Examples:
    - **Screenshots / screen recordings** for UI changes
    - **Linked issues** (e.g., `Closes #42`)
 4. **Keep PRs focused** — small, atomic changes are easier to review.
-5. **Wait for review** — at least one maintainer approval is required.
+5. **Wait for review** — external contributions require at least one maintainer approval.
 6. **Squash & merge** once approved.
 
 A CI pipeline will automatically run type-checks, lint, and a build on your PR.
