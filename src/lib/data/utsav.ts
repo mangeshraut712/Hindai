@@ -1077,9 +1077,23 @@ export function getUtsavBySlug(slug: string): UtsavEntry | undefined {
   return UTSAVS.find((item) => item.slug === slug);
 }
 
-export function utsavsByMonth(): Map<string, UtsavEntry[]> {
+/** The static month index uses the latest researched dates, never a guessed recurrence. */
+export function latestUtsavs(): UtsavEntry[] {
+  return UTSAVS.map((entry) => {
+    if (!entry.nextDateISO) return entry;
+    const date = new Date(`${entry.nextDateISO}T12:00:00`);
+    return {
+      ...entry,
+      dateISO: entry.nextDateISO,
+      monthLabel: date.toLocaleString("en-US", { month: "long" }),
+      summary: entry.nextSummary ?? entry.summary,
+    };
+  }).sort((a, b) => a.dateISO.localeCompare(b.dateISO));
+}
+
+export function utsavsByMonth(entries = UTSAVS): Map<string, UtsavEntry[]> {
   const map = new Map<string, UtsavEntry[]>();
-  for (const item of UTSAVS) {
+  for (const item of entries) {
     const list = map.get(item.monthLabel) ?? [];
     list.push(item);
     map.set(item.monthLabel, list);

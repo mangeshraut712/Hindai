@@ -78,10 +78,12 @@ const NEXT_OCCURRENCES = new Map<string, Pick<Festival, "date" | "description">>
 );
 
 export function getFestivalsForMonth(year: number, month: number): Festival[] {
-  return FESTIVALS.filter((festival) => {
-    const festivalDate = new Date(festival.date);
-    return festivalDate.getFullYear() === year && festivalDate.getMonth() === month;
-  }).sort(byDate);
+  return FESTIVALS.flatMap((festival) => {
+    const next = NEXT_OCCURRENCES.get(festival.id);
+    return next ? [festival, { ...festival, ...next }] : [festival];
+  })
+    .filter(({ date }) => date.getFullYear() === year && date.getMonth() === month)
+    .sort(byDate);
 }
 
 export function getUpcomingFestivals(count: number = 5, from: Date = new Date()): Festival[] {

@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { UTSAVS, getUtsavBySlug, upcomingUtsavs, utsavSlugs, utsavsByMonth } from "./utsav";
+import {
+  UTSAVS,
+  getUtsavBySlug,
+  latestUtsavs,
+  upcomingUtsavs,
+  utsavSlugs,
+  utsavsByMonth,
+} from "./utsav";
 
 test("utsav catalog has unique slugs, ISO dates, and deep fields", () => {
   const slugs = utsavSlugs();
@@ -80,5 +87,18 @@ test("a rolled-forward utsav does not keep this year's date in its summary", () 
   assert.ok(rolled.length > 0);
   for (const item of rolled) {
     assert.doesNotMatch(item.summary, /2026/, item.slug);
+  }
+});
+
+test("month cards follow the latest researched dates, including changes of month", () => {
+  const entries = latestUtsavs();
+  assert.equal(entries.length, UTSAVS.length);
+  const groups = utsavsByMonth(entries);
+  for (const original of UTSAVS) {
+    const iso = original.nextDateISO ?? original.dateISO;
+    const month = new Date(`${iso}T12:00:00`).toLocaleString("en-US", { month: "long" });
+    const item = groups.get(month)?.find((entry) => entry.slug === original.slug);
+    assert.equal(item?.dateISO, iso);
+    assert.equal(item?.summary, original.nextSummary ?? original.summary);
   }
 });

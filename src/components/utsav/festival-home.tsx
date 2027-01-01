@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { UTSAV_NOTE, UTSAVS, upcomingUtsavs, utsavsByMonth } from "@/lib/data/utsav";
+import { UTSAV_NOTE, latestUtsavs, upcomingUtsavs, utsavsByMonth } from "@/lib/data/utsav";
 import { GurukulHero } from "@/components/gurukul/gurukul-media";
 import { publicUrl } from "@/lib/site";
 import { formatCivil } from "./upcoming";
@@ -21,7 +21,8 @@ const MONTH_ORDER = [
 ] as const;
 
 export function FestivalHome() {
-  const byMonth = utsavsByMonth();
+  const catalog = latestUtsavs();
+  const byMonth = utsavsByMonth(catalog);
   // Evaluated at build time on purpose: this is what the static HTML ships, and
   // <UpcomingFestivals> re-derives it from the visitor's clock after mount.
   const upcoming = upcomingUtsavs(new Date(), 4);
@@ -64,8 +65,8 @@ export function FestivalHome() {
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
           <h2 className="font-serif text-3xl">Month by month</h2>
           <p className="text-muted-foreground mt-3 max-w-2xl text-sm leading-7">
-            Scroll the year. Each month holds the festivals we have researched in depth so far —
-            more will arrive as the encyclopedia grows.
+            Browse the latest researched dates by month. Each festival page also lists the earlier
+            date where available.
           </p>
           <div className="mt-10 space-y-12">
             {MONTH_ORDER.map((month) => {
@@ -105,14 +106,14 @@ export function FestivalHome() {
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <h2 className="font-serif text-3xl">All deep festival pages</h2>
         <ul className="mt-8 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
-          {UTSAVS.map((item) => (
+          {catalog.map((item) => (
             <li key={item.slug}>
               <Link
                 href={`/festivals/${item.slug}`}
                 className="border-border/60 hover:border-primary/50 flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm transition"
               >
                 <span className="font-medium">{item.name}</span>
-                <span className="text-muted-foreground text-xs">{item.dateISO.slice(5)}</span>
+                <span className="text-muted-foreground text-xs">{item.dateISO}</span>
               </Link>
             </li>
           ))}

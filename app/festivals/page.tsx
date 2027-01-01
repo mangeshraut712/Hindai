@@ -9,7 +9,7 @@ export const dynamic = "force-static";
 export const metadata: Metadata = {
   title: "Festivals — Hindu utsav calendar with origin, temple life, do and don’t",
   description:
-    "Deep Hind AI festival encyclopedia for 2026: Makar Sankranti through Kartik Purnima with Puranic katha labelled as tradition, living custom, temple etiquette, and sources.",
+    "Deep Hind AI festival encyclopedia: Makar Sankranti through Kartik Purnima with Puranic katha labelled as tradition, living custom, temple etiquette, and sources.",
   alternates: { canonical: `${SITE_URL}/festivals` },
 };
 
